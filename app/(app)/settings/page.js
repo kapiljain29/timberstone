@@ -238,7 +238,7 @@ const GROUPS = {
       },
       {
         title: "Discount Slabs",
-        note: "The discount on a whole quotation, by its amount (the products' total, before freight and GST). The highest slab the amount reaches applies automatically — Sales can't change it. Each quotation keeps the discount it was saved with.",
+        note: "The discount on a whole Final Quotation (the Tentative Quotation is never discounted), by its amount (the products' total, before freight and GST). The highest slab the amount reaches applies automatically — Sales can't change it. Each quotation keeps the discount it was saved with.",
         slabs: "quotation_discount_slabs",
       },
       {

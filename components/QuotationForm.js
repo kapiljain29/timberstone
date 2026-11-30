@@ -6,8 +6,8 @@
 // the category as you type), area, colour pattern (suggestions from the
 // product's colours as you type, or free text such as "As per client choice"),
 // quantity (sq.ft) and rate (₹/sq.ft — the product's price, read-only; the
-// API uses the price in force when saving). The discount is on the whole
-// quotation: the discount slab (Site Settings → Quotation) its products'
+// API uses the price in force when saving). The discount (Final Quotation
+// only — never the Tentative one) is on the whole quotation: the discount slab (Site Settings → Quotation) its products'
 // total reaches. The amounts and totals shown are a preview — the API
 // calculates what is saved and generates the PDF.
 
@@ -82,9 +82,11 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
   for (const i of revision?.items || []) {
     if (i.category_id && !categories.some((c) => c.id === i.category_id)) categories.push({ id: i.category_id, category_name: i.category_name });
   }
-  const totals = quotationTotals(form.items, { freight: form.freight, gstRate: master?.gst_rate, slabs: master?.discount_slabs });
+  // Only the Final Quotation is discounted — the Tentative one never is.
+  const slabs = (quotation?.quotation_type || type) === "final" ? master?.discount_slabs || [] : [];
+  const totals = quotationTotals(form.items, { freight: form.freight, gstRate: master?.gst_rate, slabs });
   // The next slab up, to tell Sales how much more earns a bigger discount.
-  const nextSlab = (master?.discount_slabs || []).find((slab) => slab.min_amount > totals.subtotal);
+  const nextSlab = slabs.find((slab) => slab.min_amount > totals.subtotal);
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const patchLine = (index, patch) =>

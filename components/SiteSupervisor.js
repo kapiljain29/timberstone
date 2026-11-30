@@ -2,8 +2,8 @@
 
 // The site page's Supervisors card (Sites → Assign). A site can have
 // several supervisors: the list shows them with Remove (confirmed —
-// POST /sites/remove-supervisor), and the form adds one — a member whose
-// role has Sites → Supervise and who can work in the site's branch
+// POST /sites/remove-supervisor), and the form adds one — a member with
+// the Supervisor role who can work in the site's branch
 // (`supervisors` from /sites/master) → POST /sites/assign-supervisor.
 // Adding is confirmed too: the supervisor is notified.
 
