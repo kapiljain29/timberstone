@@ -4,18 +4,24 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { LoadError } from "@/components/ui";
 import { MEmpty, MIcon, MSectionTitle } from "@/components/MobileUI";
+import DsrDateList from "@/components/DsrDateList";
+import { dsrHref, dsrStatusLabel, useSiteDsrs } from "@/lib/dsr";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { CHALLAN_STATUS } from "@/lib/challans";
 import { useSupervisorSite } from "@/lib/team";
 
 // One of the supervisor's sites (POST /api/mobile/sites/details): customer,
-// address, and the steps they handle — for now the Measurement step. The
-// other steps come back here as each is built on the API.
+// address, the steps they handle (Measurement, Material Delivery, Extra
+// Material, Daily Site Report) and the site's DSRs by date (tap one for its
+// details). The other steps come back here as each is built on the API.
 export default function MobileSiteDetailPage() {
   const { id } = useParams();
   const site = useSupervisorSite(id);
   const s = site.data;
+  // The site's DSRs, once material reached the site (s.dsr.available).
+  const reports = useSiteDsrs(id, { enabled: Boolean(s?.dsr.available) });
+  const dsrList = reports.data?.items || [];
 
   if (!s) {
     return (
@@ -38,6 +44,7 @@ export default function MobileSiteDetailPage() {
   const latest = s.measurements[0] || null;
   // Challans dispatched to the site and those still to confirm.
   const toConfirm = s.challans.filter((c) => c.delivery_status === CHALLAN_STATUS.DISPATCHED);
+  const dsrDue = s.dsr.available && !s.dsr.submitted_today;
 
   return (
     <div>
@@ -68,6 +75,16 @@ export default function MobileSiteDetailPage() {
           <span className="wf-mnext-label">
             Up next · Your task
             <strong>{`Confirm ${toConfirm.length === 1 ? "a delivery" : `${toConfirm.length} deliveries`}`}</strong>
+          </span>
+          <span className="wf-mnext-go">
+            <MIcon name="chevron" size={18} />
+          </span>
+        </Link>
+      ) : latest && dsrDue ? (
+        <Link href={dsrHref(s.id)} className="wf-mnext">
+          <span className="wf-mnext-label">
+            Up next · Your task
+            <strong>Submit today&apos;s DSR</strong>
           </span>
           <span className="wf-mnext-go">
             <MIcon name="chevron" size={18} />
@@ -144,8 +161,43 @@ export default function MobileSiteDetailPage() {
             <MIcon name="chevron" size={16} />
           </span>
         </Link>
+        <Link href={dsrHref(s.id)} className={`wf-mtimeline-row ${!s.dsr.available ? "locked" : dsrDue ? "current" : "done"}`}>
+          <span className="wf-mtimeline-dot">
+            <MIcon name={s.dsr.submitted_today ? "check" : "dsr"} size={14} />
+          </span>
+          <span className="wf-mtimeline-body">
+            <span className="wf-mtimeline-title">Daily Site Report</span>
+            <span className="wf-mtimeline-meta">
+              {!s.dsr.available ? (
+                "Opens once material reaches the site"
+              ) : dsrDue ? (
+                <span className="wf-mtag">{s.dsr.last_report_date ? `Today's DSR due · ${dsrStatusLabel(s.dsr)}` : "Today's DSR due"}</span>
+              ) : (
+                dsrStatusLabel(s.dsr)
+              )}
+            </span>
+          </span>
+          <span className="wf-mtimeline-chev">
+            <MIcon name="chevron" size={16} />
+          </span>
+        </Link>
       </div>
       <p className="wf-msub">The other steps will appear here as they go live.</p>
+
+      {dsrList.length > 0 && (
+        <>
+          <MSectionTitle
+            right={
+              <Link href={dsrHref(s.id)} className="wf-msection-link">
+                {s.dsr.submitted_today ? "Open DSR" : "+ Today's DSR"}
+              </Link>
+            }
+          >
+            {`Daily Site Reports (${reports.data.pagination.total})`}
+          </MSectionTitle>
+          <DsrDateList reports={dsrList} />
+        </>
+      )}
 
       <MSectionTitle>Site</MSectionTitle>
       <div className="wf-mlist">

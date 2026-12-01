@@ -1,0 +1,82 @@
+"use client";
+
+// A site's Daily Site Reports on the panel (POST /api/admin/sites/dsr),
+// submitted by its supervisors from the Supervisor app — one per day, a
+// row per contractor: labour on site, remaining days to complete, remark,
+// photos. Days are chips (latest first); the day picked shows its totals
+// and a card per contractor. Read-only.
+
+import { useState } from "react";
+import { Badge, Box, LoadError, StatCard } from "@/components/ui";
+import DsrRows, { dsrTotals, plural } from "@/components/DsrRows";
+import { DSR_API } from "@/lib/dsr";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { ALL_BRANCHES } from "@/lib/team";
+import { useApiData } from "@/lib/useApi";
+
+export default function SiteDsrs({ siteId }) {
+  const list = useApiData(DSR_API.panel, { id: siteId, page: 1, limit: 100 }, { branchId: ALL_BRANCHES });
+  // The day picked; null = the latest.
+  const [reportId, setReportId] = useState(null);
+  const reports = list.data?.items || [];
+  const shown = reports.find((r) => r.id === reportId) || reports[0] || null;
+
+  return (
+    <Box
+      title={`Daily Site Reports${list.data ? ` (${list.data.pagination.total})` : ""}`}
+      right={reports[0] && <Badge tone="done">{`Last: ${formatDate(reports[0].report_date)}`}</Badge>}
+    >
+      <LoadError error={list.error} onRetry={list.reload} />
+      {!list.data && list.loading ? (
+        <div className="wf-empty">Loading DSRs…</div>
+      ) : !shown ? (
+        !list.error && (
+          <div className="wf-empty">No DSR yet — the site&apos;s supervisor submits one a day from the Supervisor app once material reaches the site.</div>
+        )
+      ) : (
+        <>
+          {reports.length > 1 && (
+            <div className="wf-dsr-days" role="tablist" aria-label="Report day">
+              {reports.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={r.id === shown.id}
+                  className={`wf-dsr-day${r.id === shown.id ? " active" : ""}`}
+                  onClick={() => setReportId(r.id)}
+                >
+                  {formatDate(r.report_date)}
+                </button>
+              ))}
+            </div>
+          )}
+          <DsrReport report={shown} />
+        </>
+      )}
+    </Box>
+  );
+}
+
+// One day's report: who / when, the day's totals, then a card per contractor.
+function DsrReport({ report: r }) {
+  const { labour, longest, photos } = dsrTotals(r);
+
+  return (
+    <div className="wf-dsr">
+      <div className="wf-dsr-head">
+        <h3 className="wf-dsr-title">{`DSR — ${formatDate(r.report_date)}`}</h3>
+        <span className="wf-sub">{`Submitted by ${r.submitted_by_name || "—"} · ${formatDateTime(r.submitted_at)}`}</span>
+      </div>
+
+      <div className="wf-cards wf-dsr-stats">
+        <StatCard value={r.items.length} label="Contractors" />
+        <StatCard value={labour} label="Labour on site" />
+        <StatCard value={longest === 0 ? "Done" : plural(longest, "day", "days")} label="Longest to finish" color={longest === 0 ? "var(--green-text)" : undefined} />
+        <StatCard value={photos} label="Photos" />
+      </div>
+
+      <DsrRows report={r} />
+    </div>
+  );
+}

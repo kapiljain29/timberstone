@@ -8,7 +8,8 @@
 // be picked. Read-only here.
 
 import { useState } from "react";
-import { Badge, Box, Detail, DetailGroup, ImageGallery, LoadError } from "@/components/ui";
+import { Badge, Box, Detail, DetailGroup, LoadError } from "@/components/ui";
+import ImageGallery from "@/components/ImageGallery";
 import { formatDateTime } from "@/lib/format";
 import { ALL_BRANCHES, SITE_API } from "@/lib/team";
 import { useApiData } from "@/lib/useApi";
@@ -61,11 +62,11 @@ export default function SiteMeasurements({ siteId }) {
           </DetailGroup>
           <div className="wf-field">
             <label>Measurement Form ({shown.measurement_form.length})</label>
-            <ImageGallery images={shown.measurement_form} />
+            <ImageGallery images={shown.measurement_form} caption={`Measurement form — v${shown.version}`} />
           </div>
           <div className="wf-field">
             <label>Site Photos ({shown.site_photos.length})</label>
-            <ImageGallery images={shown.site_photos} />
+            <ImageGallery images={shown.site_photos} caption={`Site photos — v${shown.version}`} />
           </div>
         </>
       )}

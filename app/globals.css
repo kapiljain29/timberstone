@@ -3916,21 +3916,244 @@ button {
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 8px;
 }
-.wf-gallery a {
+.wf-gallery button {
   display: block;
+  width: 100%;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--panel);
+  cursor: zoom-in;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.wf-gallery a:hover {
+.wf-gallery button:hover,
+.wf-gallery button:focus-visible {
   border-color: var(--brand-light);
+  box-shadow: 0 0 0 3px var(--brand-050);
+  outline: none;
 }
 .wf-gallery img {
   display: block;
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
+}
+
+/* Site page → DSR tab (components/SiteDsrs.js): day chips, the day's
+   totals, a card per contractor. */
+.wf-dsr-days {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.wf-dsr-day {
+  flex: none;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink-soft);
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.wf-dsr-day:hover {
+  border-color: var(--brand-light);
+}
+.wf-dsr-day.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.wf-dsr {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.wf-dsr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.wf-dsr-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.wf-dsr-stats {
+  margin-bottom: 0;
+}
+.wf-dsr-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wf-dsr-row {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-1);
+}
+.wf-dsr-row-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wf-dsr-avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--brand-050);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+.wf-dsr-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wf-dsr-head .wf-sub,
+.wf-dsr-who .wf-sub {
+  margin: 0;
+}
+.wf-dsr-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.wf-dsr-remark {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--brand-light);
+  background: var(--bg);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  color: var(--ink);
+  white-space: pre-line;
+}
+.wf-dsr-photos .wf-gallery {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 88px));
+}
+@media (max-width: 560px) {
+  .wf-dsr-row-head {
+    flex-wrap: wrap;
+  }
+  .wf-dsr-metrics {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+/* Supervisor app (DsrRows compact): badges under the name — the phone
+   frame is narrow even on a wide screen, so not left to a media query. */
+.wf-dsr-by {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.wf-dsr-rows.compact {
+  gap: 10px;
+}
+.wf-dsr-rows.compact .wf-dsr-row {
+  padding: 12px;
+  gap: 10px;
+  box-shadow: none;
+  background: var(--bg);
+  border-color: var(--line-soft);
+}
+.wf-dsr-rows.compact .wf-dsr-row-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.wf-dsr-rows.compact .wf-dsr-avatar {
+  width: 34px;
+  height: 34px;
+  background: var(--panel);
+}
+.wf-dsr-rows.compact .wf-dsr-who strong {
+  font-size: 14px;
+}
+.wf-dsr-rows.compact .wf-dsr-who .wf-sub {
+  font-size: 12px;
+}
+.wf-dsr-rows.compact .wf-dsr-metrics {
+  width: 100%;
+  justify-content: flex-start;
+  padding-left: 44px;
+}
+.wf-dsr-rows.compact .wf-dsr-remark {
+  background: var(--panel);
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.wf-dsr-rows.compact .wf-dsr-photos .wf-gallery {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 72px));
+  gap: 6px;
+}
+/* Supervisor app: a site's DSRs by date (components/DsrDateList.js) —
+   tap a day to open its report under it. */
+.wf-mdsr-date + .wf-mdsr-date {
+  border-top: 1px solid var(--line-soft);
+}
+.wf-mdsr-date-head {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.wf-mdsr-date.open .wf-mdsr-date-head {
+  background: var(--brand-050);
+}
+.wf-mdsr-date-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wf-mdsr-date-text strong {
+  font-size: 13.5px;
+}
+.wf-mdsr-date-text span {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+.wf-mdsr-date-chev {
+  flex: none;
+  display: flex;
+  color: var(--faint);
+  transition: transform 0.15s var(--ease);
+}
+.wf-mdsr-date.open .wf-mdsr-date-chev {
+  transform: rotate(90deg);
+}
+.wf-mdsr-date-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 12px 14px;
 }
 
 /* MPhotoPicker (Supervisor app): picked photos and the camera / gallery buttons. */

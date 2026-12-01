@@ -10,7 +10,8 @@
 // delivery in the Supervisor app — the list shows its status and photos.
 
 import { useEffect, useState } from "react";
-import { Alert, Badge, Box, DataTable, Detail, DetailGroup, FieldError, ImageGallery, LoadError } from "@/components/ui";
+import { Alert, Badge, Box, DataTable, Detail, DetailGroup, FieldError, LoadError } from "@/components/ui";
+import ImageGallery from "@/components/ImageGallery";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { formatDate, formatDateTime, todayDate } from "@/lib/format";
 import { CHALLAN_API, challanStatusTone, useChallanMaster } from "@/lib/challans";
@@ -211,11 +212,11 @@ function ChallanView({ challan: c, master }) {
         <div className="wf-grid wf-grid-2">
           <div className="wf-field">
             <label>Signed Challan</label>
-            <ImageGallery images={c.signed_challan} />
+            <ImageGallery images={c.signed_challan} caption={`Signed challan — ${c.challan_no}`} />
           </div>
           <div className="wf-field">
             <label>Material on Site</label>
-            <ImageGallery images={c.material_photos} emptyLabel="No photos." />
+            <ImageGallery images={c.material_photos} caption={`Material on site — ${c.challan_no}`} emptyLabel="No photos." />
           </div>
         </div>
       )}

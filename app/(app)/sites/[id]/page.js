@@ -8,6 +8,7 @@ import SiteSupervisor from "@/components/SiteSupervisor";
 import SiteMeasurements from "@/components/SiteMeasurements";
 import SiteMaterialRequests, { useSiteMaterialRequests } from "@/components/SiteMaterialRequests";
 import SiteContractors from "@/components/SiteContractors";
+import SiteDsrs from "@/components/SiteDsrs";
 import FinalQuotationStep, { finalQuotationNextStep } from "@/components/FinalQuotationStep";
 import OrderPayments from "@/components/OrderPayments";
 import OrderChallans from "@/components/OrderChallans";
@@ -34,6 +35,7 @@ const TAB = {
   ORDER: "order",
   DELIVERY: "delivery",
   CONTRACTORS: "contractors",
+  DSR: "dsr",
   MATERIALS: "materials",
 };
 
@@ -171,6 +173,7 @@ function Site() {
     { value: TAB.ORDER, label: "Order & Payments" },
     { value: TAB.DELIVERY, label: "Delivery" },
     { value: TAB.CONTRACTORS, label: "Contractors" },
+    { value: TAB.DSR, label: "DSR" },
     { value: TAB.MATERIALS, label: "Material Requests", tag: pendingRequests || undefined },
   ];
 
@@ -327,6 +330,8 @@ function Site() {
       )}
 
       {tab === TAB.CONTRACTORS && <SiteContractors siteId={s.id} />}
+
+      {tab === TAB.DSR && <SiteDsrs siteId={s.id} />}
 
       {tab === TAB.MATERIALS && (
         <SiteMaterialRequests

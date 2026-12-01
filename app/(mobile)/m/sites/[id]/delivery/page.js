@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, FieldError, ImageGallery, LoadError } from "@/components/ui";
+import { Badge, FieldError, LoadError } from "@/components/ui";
+import ImageGallery from "@/components/ImageGallery";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { MCard, MChallanSummary, MEmpty, MIcon, MSectionTitle } from "@/components/MobileUI";
 import MPhotoPicker from "@/components/MPhotoPicker";
@@ -81,12 +82,12 @@ export default function MobileDeliveryPage() {
           )}
           <div>
             <span className="wf-mlabel">Signed challan</span>
-            <ImageGallery images={c.signed_challan} />
+            <ImageGallery images={c.signed_challan} caption={`Signed challan — ${c.challan_no}`} />
           </div>
           {c.material_photos.length > 0 && (
             <div>
               <span className="wf-mlabel">Material on site</span>
-              <ImageGallery images={c.material_photos} />
+              <ImageGallery images={c.material_photos} caption={`Material on site — ${c.challan_no}`} />
             </div>
           )}
         </MCard>

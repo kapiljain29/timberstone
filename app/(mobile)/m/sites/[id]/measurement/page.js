@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Box, Detail, DetailGroup, FieldError, ImageGallery, LoadError } from "@/components/ui";
+import { Box, Detail, DetailGroup, FieldError, LoadError } from "@/components/ui";
+import ImageGallery from "@/components/ImageGallery";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { MEmpty, MIcon, MSectionTitle } from "@/components/MobileUI";
 import MPhotoPicker from "@/components/MPhotoPicker";
@@ -180,11 +181,11 @@ function MeasurementVersion({ measurement: m }) {
       </DetailGroup>
       <div className="wf-field">
         <label>Measurement Form ({m.measurement_form.length})</label>
-        <ImageGallery images={m.measurement_form} />
+        <ImageGallery images={m.measurement_form} caption={`Measurement form — v${m.version}`} />
       </div>
       <div className="wf-field">
         <label>Site Photos ({m.site_photos.length})</label>
-        <ImageGallery images={m.site_photos} />
+        <ImageGallery images={m.site_photos} caption={`Site photos — v${m.version}`} />
       </div>
     </Box>
   );
