@@ -888,6 +888,11 @@ button {
   background: var(--brand);
   border-color: var(--brand);
 }
+.wf-badge.risk {
+  color: var(--risk-text);
+  background: var(--risk-bg);
+  border-color: var(--red-050);
+}
 
 .wf-role-tag {
   display: inline-flex;
@@ -4109,6 +4114,45 @@ button {
   grid-template-columns: repeat(auto-fill, minmax(64px, 72px));
   gap: 6px;
 }
+/* DSR row of an absent contractor (DsrRows), and the form's Mark Absent
+   toggle (Supervisor app). */
+.wf-dsr-row.absent {
+  border-color: var(--red-050);
+}
+.wf-dsr-row.absent .wf-dsr-avatar {
+  background: var(--red-050);
+  color: var(--red-text);
+}
+.wf-dsr-row.absent .wf-dsr-remark {
+  border-left-color: var(--red);
+}
+.wf-mabsent {
+  flex: none;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink-soft);
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wf-mabsent.on {
+  background: var(--red-050);
+  border-color: var(--red);
+  color: var(--red-text);
+}
+.wf-mabsent-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--red-050);
+  color: var(--red-text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
 /* Supervisor app: a site's DSRs by date (components/DsrDateList.js) —
    tap a day to open its report under it. */
 .wf-mdsr-date + .wf-mdsr-date {

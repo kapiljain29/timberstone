@@ -60,7 +60,7 @@ export default function SiteDsrs({ siteId }) {
 
 // One day's report: who / when, the day's totals, then a card per contractor.
 function DsrReport({ report: r }) {
-  const { labour, longest, photos } = dsrTotals(r);
+  const { labour, absent, longest, photos } = dsrTotals(r);
 
   return (
     <div className="wf-dsr">
@@ -70,9 +70,17 @@ function DsrReport({ report: r }) {
       </div>
 
       <div className="wf-cards wf-dsr-stats">
-        <StatCard value={r.items.length} label="Contractors" />
+        <StatCard
+          value={absent ? `${r.items.length - absent} / ${r.items.length}` : r.items.length}
+          label={absent ? `Contractors present · ${absent} absent` : "Contractors"}
+          color={absent ? "var(--red-text)" : undefined}
+        />
         <StatCard value={labour} label="Labour on site" />
-        <StatCard value={longest === 0 ? "Done" : plural(longest, "day", "days")} label="Longest to finish" color={longest === 0 ? "var(--green-text)" : undefined} />
+        <StatCard
+          value={longest === 0 ? "Done" : plural(longest, "day", "days")}
+          label="Longest to finish"
+          color={longest === 0 ? "var(--green-text)" : undefined}
+        />
         <StatCard value={photos} label="Photos" />
       </div>
 
