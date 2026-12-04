@@ -10,11 +10,14 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { CHALLAN_STATUS } from "@/lib/challans";
 import { useSupervisorSite } from "@/lib/team";
+import { WORK_PROGRESS_STATUS, workProgressHref } from "@/lib/workProgress";
 
 // One of the supervisor's sites (POST /api/mobile/sites/details): customer,
 // address, the steps they handle (Measurement, Material Delivery, Extra
-// Material, Daily Site Report) and the site's DSRs by date (tap one for its
-// details). The other steps come back here as each is built on the API.
+// Material, Daily Site Report, 50% Work Completed — shown as pending for
+// approval while the Operation Head decides) and the site's DSRs by date
+// (tap one for its details). The other steps come back here as each is
+// built on the API.
 export default function MobileSiteDetailPage() {
   const { id } = useParams();
   const site = useSupervisorSite(id);
@@ -44,7 +47,13 @@ export default function MobileSiteDetailPage() {
   const latest = s.measurements[0] || null;
   // Challans dispatched to the site and those still to confirm.
   const toConfirm = s.challans.filter((c) => c.delivery_status === CHALLAN_STATUS.DISPATCHED);
-  const dsrDue = s.dsr.available && !s.dsr.submitted_today;
+  // Today's DSR is due once material is in, while a contractor is still working.
+  const dsrDue = s.dsr.available && !s.dsr.submitted_today && s.dsr.contractors_working > 0;
+  // Nobody left to report on: every contractor complete (or none added yet).
+  const noContractors = s.dsr.available && !s.dsr.submitted_today && s.dsr.contractors_working === 0;
+  // 50% work completed: the latest report (pending / approved / rejected) or none.
+  const progress = s.work_progress.latest;
+  const progressStatus = progress ? progress.request_status : null;
 
   return (
     <div>
@@ -69,6 +78,12 @@ export default function MobileSiteDetailPage() {
           <MIcon name="pin" size={13} /> {s.address}
         </div>
       </div>
+
+      {progressStatus === WORK_PROGRESS_STATUS.PENDING && (
+        <Link href={workProgressHref(s.id)} className="wf-mrow-note pending wf-mprogress-note">
+          {`50% work completed — pending for the Operation Head's approval (reported ${formatDate(progress.requested_at)})`}
+        </Link>
+      )}
 
       {latest && toConfirm.length > 0 ? (
         <Link href={`/m/sites/${s.id}/delivery`} className="wf-mnext">
@@ -172,8 +187,43 @@ export default function MobileSiteDetailPage() {
                 "Opens once material reaches the site"
               ) : dsrDue ? (
                 <span className="wf-mtag">{s.dsr.last_report_date ? `Today's DSR due · ${dsrStatusLabel(s.dsr)}` : "Today's DSR due"}</span>
+              ) : noContractors ? (
+                s.dsr.last_report_date ? (
+                  `All contractors' work complete · ${dsrStatusLabel(s.dsr)}`
+                ) : (
+                  "No contractors on the site yet"
+                )
               ) : (
                 dsrStatusLabel(s.dsr)
+              )}
+            </span>
+          </span>
+          <span className="wf-mtimeline-chev">
+            <MIcon name="chevron" size={16} />
+          </span>
+        </Link>
+        <Link
+          href={workProgressHref(s.id)}
+          className={`wf-mtimeline-row ${
+            progressStatus === WORK_PROGRESS_STATUS.APPROVED ? "done" : s.work_progress.can_request || progressStatus === WORK_PROGRESS_STATUS.PENDING ? "current" : "locked"
+          }`}
+        >
+          <span className="wf-mtimeline-dot">
+            <MIcon name={progressStatus === WORK_PROGRESS_STATUS.APPROVED ? "check" : "bolt"} size={14} />
+          </span>
+          <span className="wf-mtimeline-body">
+            <span className="wf-mtimeline-title">50% Work Completed</span>
+            <span className="wf-mtimeline-meta">
+              {progressStatus === WORK_PROGRESS_STATUS.PENDING ? (
+                <span className="wf-mtag">Pending for approval</span>
+              ) : progressStatus === WORK_PROGRESS_STATUS.APPROVED ? (
+                `Approved · ${formatDate(progress.decided_at)}`
+              ) : progressStatus === WORK_PROGRESS_STATUS.REJECTED ? (
+                "Rejected — you can report it again"
+              ) : s.work_progress.can_request ? (
+                "Mark it once half the work is done"
+              ) : (
+                s.work_progress.blocked_reason
               )}
             </span>
           </span>
@@ -189,7 +239,7 @@ export default function MobileSiteDetailPage() {
           <MSectionTitle
             right={
               <Link href={dsrHref(s.id)} className="wf-msection-link">
-                {s.dsr.submitted_today ? "Open DSR" : "+ Today's DSR"}
+                {dsrDue ? "+ Today's DSR" : "Open DSR"}
               </Link>
             }
           >

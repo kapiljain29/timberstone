@@ -3,8 +3,9 @@
 // A site's Daily Site Reports on the panel (POST /api/admin/sites/dsr),
 // submitted by its supervisors from the Supervisor app — one per day, a
 // row per contractor: labour on site, remaining days to complete, remark,
-// photos. Days are chips (latest first); the day picked shows its totals
-// and a card per contractor. Read-only.
+// photos. A date-wise list on the left (latest first, each day with its
+// contractors · labour · absent · completed); clicking a date shows that
+// day's report on the right — totals and a card per contractor. Read-only.
 
 import { useState } from "react";
 import { Badge, Box, LoadError, StatCard } from "@/components/ui";
@@ -34,25 +35,31 @@ export default function SiteDsrs({ siteId }) {
           <div className="wf-empty">No DSR yet — the site&apos;s supervisor submits one a day from the Supervisor app once material reaches the site.</div>
         )
       ) : (
-        <>
-          {reports.length > 1 && (
-            <div className="wf-dsr-days" role="tablist" aria-label="Report day">
-              {reports.map((r) => (
+        <div className="wf-dsr-split">
+          <nav className="wf-dsr-dates" aria-label="Report dates">
+            {reports.map((r) => {
+              const { labour, absent, completed } = dsrTotals(r);
+              const active = r.id === shown.id;
+              return (
                 <button
                   key={r.id}
                   type="button"
-                  role="tab"
-                  aria-selected={r.id === shown.id}
-                  className={`wf-dsr-day${r.id === shown.id ? " active" : ""}`}
+                  aria-current={active ? "true" : undefined}
+                  className={`wf-dsr-date${active ? " active" : ""}`}
                   onClick={() => setReportId(r.id)}
                 >
-                  {formatDate(r.report_date)}
+                  <strong>{formatDate(r.report_date)}</strong>
+                  <span>
+                    {`${plural(r.items.length, "contractor", "contractors")} · ${plural(labour, "labour", "labour")}`}
+                    {absent > 0 && <em>{` · ${absent} absent`}</em>}
+                    {completed > 0 && <em className="done">{` · ${completed} completed`}</em>}
+                  </span>
                 </button>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </nav>
           <DsrReport report={shown} />
-        </>
+        </div>
       )}
     </Box>
   );

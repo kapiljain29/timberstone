@@ -2,14 +2,15 @@
 
 // Contractors on a site, per item of its approved Final Quotation
 // (POST /api/admin/sites/contractors): product, contractor's name, no. of
-// people, tentative finishing date, remarks. The Operation Head (Sites →
+// people, tentative finishing date, status (Working, or Completed — marked
+// by the supervisor on a DSR), remarks. The Operation Head (Sites →
 // Assign — `can_edit`) adds them (/contractors/create — the site's
 // supervisors are notified), edits (/update) and removes them (/remove,
 // confirmed). Items come from the approved Final Quotation, so contractors
 // can be added once the client approves it.
 
 import { useState } from "react";
-import { Alert, Box, DataTable, FieldError, LoadError } from "@/components/ui";
+import { Alert, Badge, Box, DataTable, FieldError, LoadError } from "@/components/ui";
 import Modal from "@/components/Modal";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { formatDate, todayDate } from "@/lib/format";
@@ -58,8 +59,8 @@ export default function SiteContractors({ siteId }) {
       {d.lines.length === 0 && <Alert tone="info">Contractors can be added for each item once the client approves the Final Quotation.</Alert>}
       {d.contractors.length > 0 ? (
         <DataTable
-          columns={["Product", "Contractor", "People", "Tentative Finish", "Remarks", ""]}
-          align={[null, null, "right", null, null, null]}
+          columns={["Product", "Contractor", "People", "Tentative Finish", "Status", "Remarks", ""]}
+          align={[null, null, "right", null, null, null, null]}
           rows={d.contractors.map((c) => [
             <div key="p">
               <strong>{c.product_name}</strong>
@@ -70,6 +71,17 @@ export default function SiteContractors({ siteId }) {
             <span key="f" className="wf-nowrap">
               {formatDate(c.tentative_finish_date)}
             </span>,
+            // Marked complete by the supervisor on a DSR.
+            c.completed_at ? (
+              <div key="s">
+                <Badge tone="done">Completed</Badge>
+                <div className="wf-sub">{`${formatDate(c.completed_at)}${c.completed_by_name ? ` · ${c.completed_by_name}` : ""}`}</div>
+              </div>
+            ) : (
+              <Badge key="s" tone="pending">
+                Working
+              </Badge>
+            ),
             c.remarks || "—",
             d.can_edit ? (
               <div key="a" className="wf-btn-row">

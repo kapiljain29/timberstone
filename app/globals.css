@@ -3945,34 +3945,74 @@ button {
   object-fit: cover;
 }
 
-/* Site page → DSR tab (components/SiteDsrs.js): day chips, the day's
-   totals, a card per contractor. */
-.wf-dsr-days {
+/* Site page → DSR tab (components/SiteDsrs.js): the dates on the left,
+   the picked day's report (totals, a card per contractor) on the right;
+   stacked on narrow screens. */
+.wf-dsr-split {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.wf-dsr-dates {
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-}
-.wf-dsr-day {
-  flex: none;
+  flex-direction: column;
   border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   background: var(--panel);
-  color: var(--ink-soft);
-  border-radius: var(--radius-pill);
-  padding: 6px 14px;
+  overflow: hidden auto;
+  max-height: 70vh;
+  position: sticky;
+  top: 16px;
+}
+.wf-dsr-date {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: none;
+  padding: 11px 14px;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: background 0.15s;
 }
-.wf-dsr-day:hover {
-  border-color: var(--brand-light);
+.wf-dsr-date + .wf-dsr-date {
+  border-top: 1px solid var(--line-soft);
 }
-.wf-dsr-day.active {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #fff;
+.wf-dsr-date:hover {
+  background: var(--bg);
+}
+.wf-dsr-date.active {
+  background: var(--brand-050);
+  border-left-color: var(--brand);
+}
+.wf-dsr-date strong {
+  font-size: 13.5px;
+}
+.wf-dsr-date span {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.wf-dsr-date em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--red-text);
+}
+.wf-dsr-date em.done {
+  color: var(--green-text);
+}
+@media (max-width: 980px) {
+  .wf-dsr-split {
+    grid-template-columns: 1fr;
+  }
+  .wf-dsr-dates {
+    position: static;
+    max-height: 260px;
+  }
 }
 .wf-dsr {
   display: flex;
@@ -4114,8 +4154,8 @@ button {
   grid-template-columns: repeat(auto-fill, minmax(64px, 72px));
   gap: 6px;
 }
-/* DSR row of an absent contractor (DsrRows), and the form's Mark Absent
-   toggle (Supervisor app). */
+/* DSR rows of an absent / completed contractor (DsrRows), and the form's
+   Working / Absent / Complete choice per row (Supervisor app). */
 .wf-dsr-row.absent {
   border-color: var(--red-050);
 }
@@ -4126,31 +4166,121 @@ button {
 .wf-dsr-row.absent .wf-dsr-remark {
   border-left-color: var(--red);
 }
-.wf-mabsent {
-  flex: none;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--ink-soft);
-  border-radius: var(--radius-pill);
-  padding: 5px 12px;
+.wf-dsr-row.completed {
+  border-color: var(--green-050);
+}
+.wf-dsr-row.completed .wf-dsr-avatar {
+  background: var(--green-050);
+  color: var(--green-text);
+}
+.wf-dsr-row.completed .wf-dsr-remark {
+  border-left-color: var(--green);
+}
+.wf-mrowstatus {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+.wf-mrowstatus-opt {
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  padding: 7px 4px;
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
+  color: var(--ink-soft);
   cursor: pointer;
 }
-.wf-mabsent.on {
+.wf-mrowstatus-opt.on {
+  background: var(--panel);
+  color: var(--brand);
+  box-shadow: var(--shadow-1);
+}
+.wf-mrowstatus-opt.absent.on {
   background: var(--red-050);
-  border-color: var(--red);
   color: var(--red-text);
 }
-.wf-mabsent-note {
+.wf-mrowstatus-opt.complete.on {
+  background: var(--green-050);
+  color: var(--green-text);
+}
+.wf-mrow-note {
   margin: 0;
   padding: 8px 10px;
   border-radius: var(--radius-md);
-  background: var(--red-050);
-  color: var(--red-text);
   font-size: 12.5px;
   font-weight: 600;
+}
+.wf-mrow-note.absent {
+  background: var(--red-050);
+  color: var(--red-text);
+}
+.wf-mrow-note.complete {
+  background: var(--green-050);
+  color: var(--green-text);
+}
+.wf-mrow-note.pending {
+  background: var(--pending-bg);
+  color: var(--pending-text);
+}
+/* The site screen's "50% work completed — pending for approval" note. */
+.wf-mprogress-note {
+  display: block;
+  margin-top: 12px;
+  text-decoration: none;
+}
+
+/* Site page (panel): the 50% work completed banner above the tabs
+   (components/SiteWorkProgress.js) — pending (amber), approved (green),
+   rejected (red). */
+.wf-progress-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--pending);
+  border-radius: var(--radius-lg);
+  background: var(--pending-bg);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+.wf-progress-banner.approved {
+  border-left-color: var(--done);
+  background: var(--done-bg);
+}
+.wf-progress-banner.rejected {
+  border-left-color: var(--risk);
+  background: var(--risk-bg);
+}
+.wf-progress-banner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.wf-progress-banner-head > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.wf-progress-banner-head strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.wf-progress-banner-head span {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.wf-progress-banner-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+  white-space: pre-line;
 }
 
 /* Supervisor app: a site's DSRs by date (components/DsrDateList.js) —
@@ -4249,8 +4379,18 @@ button {
 /* A finished step that can still be opened (Supervisor app — e.g. Measurement uploaded). */
 a.wf-mnext.done {
   justify-content: space-between;
+  border: 1px solid rgba(26, 158, 106, 0.18);
 }
 a.wf-mnext.done .wf-mnext-label {
+  color: var(--green-text);
+}
+/* The done banner is light: dark text and a light arrow box (the default
+   white ones are for the dark "Your task" banner). */
+a.wf-mnext.done .wf-mnext-label strong {
+  color: var(--ink);
+}
+a.wf-mnext.done .wf-mnext-go {
+  background: var(--panel);
   color: var(--green-text);
 }
 

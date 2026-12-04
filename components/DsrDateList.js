@@ -19,7 +19,7 @@ export default function DsrDateList({ reports }) {
     <div className="wf-mlist wf-mdsr-dates">
       {reports.map((r) => {
         const open = r.id === openId;
-        const { labour, absent } = dsrTotals(r);
+        const { labour, absent, completed } = dsrTotals(r);
         return (
           <div key={r.id} className={`wf-mdsr-date${open ? " open" : ""}`}>
             <button
@@ -34,7 +34,7 @@ export default function DsrDateList({ reports }) {
               </span>
               <span className="wf-mdsr-date-text">
                 <strong>{formatDate(r.report_date)}</strong>
-                <span>{`${plural(r.items.length, "contractor", "contractors")} · ${plural(labour, "labour", "labour")}${absent ? ` · ${absent} absent` : ""}`}</span>
+                <span>{`${plural(r.items.length, "contractor", "contractors")} · ${plural(labour, "labour", "labour")}${absent ? ` · ${absent} absent` : ""}${completed ? ` · ${completed} completed` : ""}`}</span>
               </span>
               <span className="wf-mdsr-date-chev" aria-hidden="true">
                 <MIcon name="chevron" size={16} />

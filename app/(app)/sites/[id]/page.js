@@ -9,6 +9,7 @@ import SiteMeasurements from "@/components/SiteMeasurements";
 import SiteMaterialRequests, { useSiteMaterialRequests } from "@/components/SiteMaterialRequests";
 import SiteContractors from "@/components/SiteContractors";
 import SiteDsrs from "@/components/SiteDsrs";
+import SiteWorkProgress from "@/components/SiteWorkProgress";
 import FinalQuotationStep, { finalQuotationNextStep } from "@/components/FinalQuotationStep";
 import OrderPayments from "@/components/OrderPayments";
 import OrderChallans from "@/components/OrderChallans";
@@ -235,6 +236,9 @@ function Site() {
           </span>
         </div>
       )}
+
+      {/* 50% work completed: pending for approval (everyone), approved / rejected. */}
+      <SiteWorkProgress progress={s.work_progress} onDecided={site.reload} />
 
       <TabBar tabs={tabs} value={tab} onChange={openTab} label="Site sections" />
 
