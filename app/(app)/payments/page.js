@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Box, BranchFilter, DataTable, FieldError, FilterPanel, LoadError, Pagination, SearchField, StatCard, TabBar } from "@/components/ui";
+import { Box, BranchFilter, DataTable, DateField, FieldError, FilterPanel, LoadError, Pagination, SearchField, StatCard, TabBar } from "@/components/ui";
 import { useConfirm } from "@/components/ConfirmDialog";
 import PaymentStatusBadge from "@/components/PaymentStatusBadge";
 import { formatAmount, formatDate, formatDateTime } from "@/lib/format";
@@ -125,14 +125,8 @@ function Payments() {
               ))}
             </select>
           </div>
-          <div className="wf-field">
-            <label htmlFor="payment-filter-from">Received From</label>
-            <input id="payment-filter-from" type="date" className="wf-input" value={values.from_date} onChange={(e) => filters.set("from_date", e.target.value)} />
-          </div>
-          <div className="wf-field">
-            <label htmlFor="payment-filter-to">Received To</label>
-            <input id="payment-filter-to" type="date" className="wf-input" value={values.to_date} onChange={(e) => filters.set("to_date", e.target.value)} />
-          </div>
+          <DateField id="payment-filter-from" label="Received From" value={values.from_date} onChange={(v) => filters.set("from_date", v)} />
+          <DateField id="payment-filter-to" label="Received To" value={values.to_date} onChange={(v) => filters.set("to_date", v)} />
         </div>
       </FilterPanel>
 

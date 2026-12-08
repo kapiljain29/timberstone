@@ -11,6 +11,7 @@
   "dependencies": {
     "next": "16.3.6",
     "react": "19.2.8",
+    "react-day-picker": "^9.14.0",
     "react-dom": "19.2.8",
     "yet-another-react-lightbox": "3.33.1"
   },

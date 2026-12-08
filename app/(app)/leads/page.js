@@ -4,12 +4,14 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Badge, Box, BranchFilter, DataTable, FilterPanel, LoadError, Pagination, SearchField, leadStatusTone } from "@/components/ui";
+import DateRangeField from "@/components/DateRangeField";
 import LeadAssignForm from "@/components/LeadAssignForm";
 import { formatDate } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { useCan } from "@/lib/roles";
 import { LEAD_API, optionLabel, useBranchTabs, useLeadMaster } from "@/lib/team";
-import { listTotal, useApiData, useDebouncedValue } from "@/lib/useApi";
+import { saveBase64File } from "@/lib/download";
+import { listTotal, useApiData, useDebouncedValue, useSubmit } from "@/lib/useApi";
 import { useListFilters } from "@/lib/useListFilters";
 
 const PAGE_SIZE = 20;
@@ -24,6 +26,8 @@ const FILTERS = {
   budget: "",
   planning_to_start: "",
   work_type: "",
+  from_date: "",
+  to_date: "",
 };
 
 // ?branch=<id> preselects the branch tab; ?assigned=unassigned opens the
@@ -56,23 +60,28 @@ function Leads() {
   const branchTabs = useBranchTabs();
   const branchId = branchTabs.branchId(values.branch);
   const { master, error: masterError, reload: reloadMaster } = useLeadMaster(branchId);
-  const list = useApiData(
-    LEAD_API.list,
-    {
-      page,
-      limit: PAGE_SIZE,
-      search: search || undefined,
-      status: values.status || undefined,
-      lead_source_id: values.lead_source_id || undefined,
-      unassigned: values.assigned === "unassigned" || undefined,
-      assigned_to: ["any", "unassigned"].includes(values.assigned) ? undefined : values.assigned,
-      project_type: values.project_type || undefined,
-      budget: budget || undefined,
-      planning_to_start: values.planning_to_start || undefined,
-      work_type: values.work_type || undefined,
-    },
-    { branchId }
-  );
+  // The filters on screen — the list shows one page of them, the Excel
+  // export every lead that matches (the server pages nothing out).
+  const query = {
+    search: search || undefined,
+    status: values.status || undefined,
+    lead_source_id: values.lead_source_id || undefined,
+    unassigned: values.assigned === "unassigned" || undefined,
+    assigned_to: ["any", "unassigned"].includes(values.assigned) ? undefined : values.assigned,
+    project_type: values.project_type || undefined,
+    budget: budget || undefined,
+    planning_to_start: values.planning_to_start || undefined,
+    work_type: values.work_type || undefined,
+    from_date: values.from_date || undefined,
+    to_date: values.to_date || undefined,
+  };
+  const list = useApiData(LEAD_API.list, { page, limit: PAGE_SIZE, ...query }, { branchId });
+  const exporter = useSubmit({ fieldErrorsInToast: true });
+
+  async function exportLeads() {
+    const file = await exporter.post(LEAD_API.export, query, { branchId });
+    if (file) saveBase64File(file);
+  }
 
   const items = list.data?.items || [];
   // Ticked rows for "Assign to…" — only those still on the current page.
@@ -96,11 +105,16 @@ function Leads() {
             Steps 1–3: Lead Creation, Initial Contact &amp; Rough Estimate, Measurement Booking &amp; Advance Payment.
           </p>
         </div>
-        {can("leads.add") && (
-          <Link href={addHref} className="wf-btn primary" style={{ marginBottom: 18 }}>
-            + New Lead
-          </Link>
-        )}
+        <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
+          <button type="button" className="wf-btn" onClick={exportLeads} disabled={exporter.submitting}>
+            {exporter.submitting ? "Exporting…" : "Export to Excel"}
+          </button>
+          {can("leads.add") && (
+            <Link href={addHref} className="wf-btn primary">
+              + New Lead
+            </Link>
+          )}
+        </div>
       </div>
 
       <LoadError error={masterError} onRetry={reloadMaster} />
@@ -180,6 +194,16 @@ function Leads() {
             ))}
           </FilterSelect>
         ))}
+        <DateRangeField
+          id="lead-filter-created"
+          label="Created Date"
+          from={values.from_date}
+          to={values.to_date}
+          onChange={(from, to) => {
+            filters.set("from_date", from);
+            filters.set("to_date", to);
+          }}
+        />
       </FilterPanel>
 
       {canAssign && selected.length > 0 && (

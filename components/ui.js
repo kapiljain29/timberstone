@@ -353,6 +353,17 @@ export function SearchField({ id, label = "Search", value, onChange, ...props })
   );
 }
 
+// Labelled date box (YYYY-MM-DD) for a FilterPanel — e.g. a From / To
+// range (pass min / max to keep the pair in order). Extra props go to the <input>.
+export function DateField({ id, label, value, onChange, ...props }) {
+  return (
+    <div className="wf-field">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} className="wf-input" type="date" value={value} onChange={(e) => onChange(e.target.value)} {...props} />
+    </div>
+  );
+}
+
 // Active / Inactive select for a FilterPanel. value: "all" | "1" | "0"
 // (the API's record status) — statusParam() in lib/useListFilters.js turns
 // it into the list API's `status`.
