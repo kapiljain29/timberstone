@@ -14,7 +14,7 @@ import { WORK_PROGRESS_STATUS, workProgressHref } from "@/lib/workProgress";
 
 // One of the supervisor's sites (POST /api/mobile/sites/details): customer,
 // address, the steps they handle (Measurement, Material Delivery, Extra
-// Material, Daily Site Report, 50% Work Completed — shown as pending for
+// Material, Add-on Work, Daily Site Report, 50% Work Completed — shown as pending for
 // approval while the Operation Head decides) and the site's DSRs by date
 // (tap one for its details). The other steps come back here as each is
 // built on the API.
@@ -171,6 +171,26 @@ export default function MobileSiteDetailPage() {
           <span className="wf-mtimeline-body">
             <span className="wf-mtimeline-title">Extra Material</span>
             <span className="wf-mtimeline-meta">Ask for more of the quoted items</span>
+          </span>
+          <span className="wf-mtimeline-chev">
+            <MIcon name="chevron" size={16} />
+          </span>
+        </Link>
+        <Link href={`/m/sites/${s.id}/addons`} className={`wf-mtimeline-row ${s.addons.open ? "current" : s.addons.total ? "done" : "locked"}`}>
+          <span className="wf-mtimeline-dot">
+            <MIcon name="checklist" size={14} />
+          </span>
+          <span className="wf-mtimeline-body">
+            <span className="wf-mtimeline-title">Add-on Work</span>
+            <span className="wf-mtimeline-meta">
+              {s.addons.open ? (
+                <span className="wf-mtag">{`${s.addons.open} waiting for Sales' quotation`}</span>
+              ) : s.addons.total ? (
+                `${s.addons.total} marked`
+              ) : (
+                "Mark extra work the site needs"
+              )}
+            </span>
           </span>
           <span className="wf-mtimeline-chev">
             <MIcon name="chevron" size={16} />

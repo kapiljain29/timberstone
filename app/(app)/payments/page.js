@@ -7,6 +7,7 @@ import { Box, BranchFilter, DataTable, FieldError, FilterPanel, LoadError, Pagin
 import { useConfirm } from "@/components/ConfirmDialog";
 import PaymentStatusBadge from "@/components/PaymentStatusBadge";
 import { formatAmount, formatDate, formatDateTime } from "@/lib/format";
+import { orderHref } from "@/lib/orders";
 import { PAYMENT_API, PAYMENT_STATUS, usePaymentMaster } from "@/lib/payments";
 import { useCan } from "@/lib/roles";
 import { ALL_BRANCHES, optionLabel, useBranchTabs } from "@/lib/team";
@@ -148,10 +149,10 @@ function Payments() {
               emptyLabel={filters.active ? "No payments match these filters." : values.payment_status === PAYMENT_STATUS.PENDING ? "No payments waiting for confirmation." : "No payments yet."}
               rows={items.map((p) => [
                 <div key="c">
-                  <Link href={p.order_no ? `/orders/${p.lead_id}` : `/leads/${p.lead_id}`} className="wf-link-btn">
+                  <Link href={p.quotation_id ? orderHref(p.lead_id, p.quotation_id) : p.order_no ? orderHref(p.lead_id) : `/leads/${p.lead_id}`} className="wf-link-btn">
                     <strong>{customer(p)}</strong>
                   </Link>
-                  <div className="wf-sub">{[p.company_name && p.full_name, p.branch_name, p.site_code, p.order_no].filter(Boolean).join(" · ")}</div>
+                  <div className="wf-sub">{[p.company_name && p.full_name, p.branch_name, p.site_code, p.order_no, p.quotation_no && `Add-on ${p.quotation_no}`].filter(Boolean).join(" · ")}</div>
                 </div>,
                 <div key="t">
                   {typeLabel(p)}

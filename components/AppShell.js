@@ -7,6 +7,7 @@ import { NOTIFICATIONS } from "@/lib/data";
 import { api, refreshProfile } from "@/lib/api";
 import { formatDateTime, initials } from "@/lib/format";
 import { NOTIFICATION_API, notificationsChanged, useBellNotifications } from "@/lib/notifications";
+import { useOpenAddons } from "@/lib/addons";
 import { useMaterialRequestsToDecide } from "@/lib/materialRequests";
 import { WEB_ROLES, canAccess, setRoleId, signOut, useCan, useRole, useRoleId } from "@/lib/roles";
 import PushPrompt from "@/components/PushPrompt";
@@ -57,6 +58,12 @@ const ICONS = {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <rect x="5" y="3.5" width="14" height="17" rx="2" />
       <path d="M9 8h6M9 12h6M9 16h3" />
+    </svg>
+  ),
+  addons: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="2" />
+      <path d="M12 8v8M8 12h8" />
     </svg>
   ),
   payments: (
@@ -171,6 +178,7 @@ const NAV = [
     links: [
       { href: "/sites", label: "Sites", icon: ICONS.sites },
       { href: "/material-requests", label: "Material Requests", icon: ICONS.approvals },
+      { href: "/addons", label: "Add-on Work", icon: ICONS.addons },
       { href: "/orders", label: "Orders", icon: ICONS.orders },
       { href: "/payments", label: "Payments", icon: ICONS.payments },
     ],
@@ -237,8 +245,10 @@ export default function AppShell({ children }) {
   // Extra material requests waiting for this user's decision.
   const can = useCan();
   const toDecide = useMaterialRequestsToDecide(fromApi && can("sites.view"));
+  // Add-on work waiting for a quotation.
+  const openAddons = useOpenAddons(fromApi && can("addons.view"));
   // Counts shown next to menu links.
-  const badges = { "/notifications": unread, "/material-requests": toDecide };
+  const badges = { "/notifications": unread, "/material-requests": toDecide, "/addons": openAddons };
 
   // Opening a notification from the bell marks it read.
   function openNotification(n) {

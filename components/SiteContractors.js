@@ -14,13 +14,16 @@ import { Alert, Badge, Box, DataTable, FieldError, LoadError } from "@/component
 import Modal from "@/components/Modal";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { formatDate, todayDate } from "@/lib/format";
+import { QUOTATION_TYPES } from "@/lib/quotation";
 import { ALL_BRANCHES, SITE_API } from "@/lib/team";
 import { useApiData, useSubmit } from "@/lib/useApi";
 
 const EMPTY = { quotation_item_id: "", contractor_name: "", people_required: "", tentative_finish_date: "", remarks: "" };
 
-// "SPA Texture · Interior · As per client choice"
-const itemLabel = (l) => `${l.product_name} · ${l.area_label} · ${l.colour_pattern}`;
+// "SPA Texture · Interior · As per client choice" (+ " · Add-on AQ/0001" for
+// a line of an approved add-on quotation).
+const itemLabel = (l) =>
+  [l.product_name, l.area_label, l.colour_pattern, l.quotation_type === QUOTATION_TYPES.addon.value && `Add-on ${l.quotation_no}`].filter(Boolean).join(" · ");
 
 export default function SiteContractors({ siteId }) {
   const data = useApiData(SITE_API.contractors, { id: siteId }, { branchId: ALL_BRANCHES });

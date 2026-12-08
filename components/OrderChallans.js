@@ -16,6 +16,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { formatDate, formatDateTime, todayDate } from "@/lib/format";
 import { CHALLAN_API, challanStatusTone, useChallanMaster } from "@/lib/challans";
 import { useCan } from "@/lib/roles";
+import { QUOTATION_TYPES } from "@/lib/quotation";
 import { ALL_BRANCHES, optionLabel } from "@/lib/team";
 import { useApiData, useSubmit } from "@/lib/useApi";
 
@@ -92,7 +93,7 @@ function PartChallans({ part, master, creating, onCreate, onCancel, onSaved }) {
   return (
     <div className="wf-field">
       <label>
-        {`Order ${order.order_no} — ${challans.length} ${challans.length === 1 ? "challan" : "challans"}`}
+        {`Order ${order.order_no}${order.quotation_type === QUOTATION_TYPES.addon.value ? ` (add-on ${order.quotation_no})` : ""} — ${challans.length} ${challans.length === 1 ? "challan" : "challans"}`}
         {order.dispatch_completed_at && " · fully dispatched"}
       </label>
       {!part.can_dispatch && part.blocked_reason && !order.dispatch_completed_at && <Alert tone="info">{part.blocked_reason}</Alert>}

@@ -14,6 +14,7 @@ import SiteMeasurements from "@/components/SiteMeasurements";
 import FinalQuotationStep from "@/components/FinalQuotationStep";
 import OrderPayments from "@/components/OrderPayments";
 import OrderChallans from "@/components/OrderChallans";
+import { LeadAddons } from "@/components/SiteAddons";
 import TokenFields, { EMPTY_TOKEN, tokenBody } from "@/components/TokenFields";
 import { dateTimeLocalToIso, formatAmount, formatDate, formatDateTime } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
@@ -201,6 +202,16 @@ export default function LeadDetailPage() {
       {l.site && <OrderPayments leadId={l.id} refreshKey={orderRefresh} onChanged={() => setChallanRefresh((n) => n + 1)} />}
       {/* Once the order exists: dispatching it in parts, and each delivery. */}
       {l.site && <OrderChallans leadId={l.id} refreshKey={challanRefresh} onChanged={() => setOrderRefresh((n) => n + 1)} />}
+      {/* Add-on work the site's supervisors marked: its add-on quotations (each its own order). */}
+      {l.site && (
+        <LeadAddons
+          site={{ id: l.site.id, lead_id: l.id, lead: l, branch_name: l.branch_name }}
+          onChanged={() => {
+            setOrderRefresh((n) => n + 1);
+            setChallanRefresh((n) => n + 1);
+          }}
+        />
+      )}
 
       {activity && (
         <Box title="Status History">

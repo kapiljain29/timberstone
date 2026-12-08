@@ -8,6 +8,7 @@ import SiteSupervisor from "@/components/SiteSupervisor";
 import SiteMeasurements from "@/components/SiteMeasurements";
 import SiteMaterialRequests, { useSiteMaterialRequests } from "@/components/SiteMaterialRequests";
 import SiteContractors from "@/components/SiteContractors";
+import SiteAddons, { useSiteAddons } from "@/components/SiteAddons";
 import SiteDsrs from "@/components/SiteDsrs";
 import SiteWorkProgress from "@/components/SiteWorkProgress";
 import FinalQuotationStep, { finalQuotationNextStep } from "@/components/FinalQuotationStep";
@@ -15,6 +16,7 @@ import OrderPayments from "@/components/OrderPayments";
 import OrderChallans from "@/components/OrderChallans";
 import OrderStatus from "@/components/OrderStatus";
 import { formatAmount, formatDate } from "@/lib/format";
+import { ADDON_REQUEST_STATUS } from "@/lib/addons";
 import { MATERIAL_REQUEST_STATUS } from "@/lib/materialRequests";
 import { ORDER_STAGE } from "@/lib/orders";
 import { formatPhone } from "@/lib/phone";
@@ -38,6 +40,7 @@ const TAB = {
   CONTRACTORS: "contractors",
   DSR: "dsr",
   MATERIALS: "materials",
+  ADDONS: "addons",
 };
 
 const SHIPPED = [ORDER_STAGE.DISPATCHED, ORDER_STAGE.SHORT_DELIVERED, ORDER_STAGE.DELIVERED];
@@ -141,6 +144,7 @@ function Site() {
   const canOpenLead = can("leads.view");
   const leadDetails = useApiData(s && canOpenLead ? LEAD_API.details : null, { id: s?.lead_id }, { branchId: ALL_BRANCHES });
   const requests = useSiteMaterialRequests(s?.id);
+  const addons = useSiteAddons(s?.id);
 
   function openTab(next) {
     router.replace(`/sites/${id}${next === TAB.OVERVIEW ? "" : `?tab=${next}`}`, { scroll: false });
@@ -167,6 +171,7 @@ function Site() {
   const lead = s.lead || {};
   const journey = siteJourney(s);
   const pendingRequests = (requests.data?.requests || []).filter((r) => r.request_status === MATERIAL_REQUEST_STATUS.PENDING).length;
+  const openAddons = (addons.data?.requests || []).filter((r) => r.request_status === ADDON_REQUEST_STATUS.OPEN).length;
   const tabs = [
     { value: TAB.OVERVIEW, label: "Overview" },
     { value: TAB.MEASUREMENT, label: "Measurement", tag: s.latest_measurement ? `v${s.latest_measurement.version}` : undefined },
@@ -176,6 +181,7 @@ function Site() {
     { value: TAB.CONTRACTORS, label: "Contractors" },
     { value: TAB.DSR, label: "DSR" },
     { value: TAB.MATERIALS, label: "Material Requests", tag: pendingRequests || undefined },
+    { value: TAB.ADDONS, label: "Add-on Work", tag: openAddons || undefined },
   ];
 
   return (
@@ -343,6 +349,18 @@ function Site() {
           onDecided={() => {
             setOrderRefresh((n) => n + 1);
             site.reload();
+          }}
+        />
+      )}
+
+      {tab === TAB.ADDONS && !can("addons.view") && <Alert tone="info">Add-on work needs Add-on Work → View.</Alert>}
+      {tab === TAB.ADDONS && can("addons.view") && (
+        <SiteAddons
+          list={addons}
+          site={s}
+          onChanged={() => {
+            setOrderRefresh((n) => n + 1);
+            setChallanRefresh((n) => n + 1);
           }}
         />
       )}

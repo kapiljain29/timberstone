@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Badge, Box, BranchFilter, DataTable, FilterPanel, LoadError, Pagination, SearchField, TabBar } from "@/components/ui";
 import { formatAmount, formatDate } from "@/lib/format";
-import { ORDER_API, orderStageTone, useOrderMaster } from "@/lib/orders";
+import { ORDER_API, orderHref, orderStageTone, useOrderMaster } from "@/lib/orders";
+import { QUOTATION_TYPES } from "@/lib/quotation";
 import { optionLabel, useBranchTabs } from "@/lib/team";
 import { listTotal, useApiData, useDebouncedValue } from "@/lib/useApi";
 import { useListFilters } from "@/lib/useListFilters";
@@ -19,7 +20,10 @@ const TABS = [
 // /api/admin/orders/list, Orders & Payments → View): "Orders" (first) =
 // at least one order part placed — collecting the payment before dispatch,
 // dispatching, delivered; "Awaiting Order" = collecting the advance / ready
-// for the order (Accounts places it, in parts if needed). A row opens the lead's Order & Payments (/orders/[leadId]).
+// for the order (Accounts places it, in parts if needed). An approved
+// add-on quotation (add-on work marked on site) is its own row, tagged
+// "Add-on". A row opens that order's Order & Payments (`link`:
+// /orders/[leadId], ?quotation= for an add-on).
 export default function OrdersPage() {
   const filters = useListFilters(FILTERS);
   const { page, setPage, values } = filters;
@@ -35,7 +39,7 @@ export default function OrdersPage() {
     <div>
       <div className="wf-crumb">Site Execution</div>
       <h1 className="wf-h1">Orders</h1>
-      <p className="wf-sub">Approved Final Quotations: the advance, the order, and the payment before dispatch.</p>
+      <p className="wf-sub">Approved Final and Add-on Quotations: the advance, the order, and the payment before dispatch.</p>
 
       {branchTabs.show && (
         <BranchFilter branches={branchTabs.options} allLabel={branchTabs.allLabel} value={values.branch} onChange={(value) => filters.set("branch", value)} />
@@ -70,7 +74,7 @@ export default function OrdersPage() {
                 "",
               ]}
               emptyLabel={
-                filters.active ? "No orders match these filters." : ordered ? "No orders yet." : "No approved Final Quotations waiting for an order."
+                filters.active ? "No orders match these filters." : ordered ? "No orders yet." : "No approved quotations waiting for an order."
               }
               rows={items.map((o) => [
                 <div key="c">
@@ -78,6 +82,11 @@ export default function OrdersPage() {
                   <div className="wf-sub">{[o.company_name && o.full_name, o.site_code].filter(Boolean).join(" · ")}</div>
                 </div>,
                 <div key="q">
+                  {o.quotation_type === QUOTATION_TYPES.addon.value && (
+                    <>
+                      <Badge tone="current">{`Add-on ${o.quotation_no || ""}`.trim()}</Badge>{" "}
+                    </>
+                  )}
                   {ordered ? o.orders.map((p) => p.order_no).join(", ") : o.revision_ref_no}
                   <div className="wf-sub">
                     {ordered
@@ -92,7 +101,7 @@ export default function OrdersPage() {
                 <Badge key="s" tone={orderStageTone(o.plan.stage)}>
                   {optionLabel(master?.order_stages, o.plan.stage) || o.plan.stage}
                 </Badge>,
-                <Link key="o" href={`/orders/${o.lead_id}`} className="wf-link-btn">
+                <Link key="o" href={o.link || orderHref(o.lead_id, o.quotation_id)} className="wf-link-btn">
                   Open →
                 </Link>,
               ])}

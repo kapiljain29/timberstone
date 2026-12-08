@@ -20,7 +20,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import FileDropBox from "@/components/FileDropBox";
 import Modal from "@/components/Modal";
 import { formatAmount, formatDateTime } from "@/lib/format";
-import { ORDER_API, ORDER_STAGE, useOrderMaster } from "@/lib/orders";
+import { ORDER_API, ORDER_STAGE, orderBody, useOrderMaster } from "@/lib/orders";
 import { discounted } from "@/lib/quotation";
 import { useCan } from "@/lib/roles";
 import { ALL_BRANCHES } from "@/lib/team";
@@ -30,10 +30,12 @@ const qty = (value) => Number(value).toLocaleString("en-IN");
 const lineLabel = (line) => `${line.product_name} (${line.area_label}, ${line.colour_pattern})`;
 
 /**
- * leadId — the lead; summary — /orders/summary's result; onChanged(updated)
+ * leadId — the lead; quotationId — an add-on quotation's order (null = the
+ * Final Quotation's); summary — /orders/summary's result; onChanged(updated)
  * — after a sample or an order part (the API returns the new summary).
  */
-export default function OrderParts({ leadId, summary: s, onChanged }) {
+export default function OrderParts({ leadId, quotationId = null, summary: s, onChanged }) {
+  const target = orderBody(leadId, quotationId);
   const can = useCan();
   const [placing, setPlacing] = useState(false);
   const [sampleFor, setSampleFor] = useState(null);
@@ -84,7 +86,7 @@ export default function OrderParts({ leadId, summary: s, onChanged }) {
         />
       </div>
 
-      {sampleFor && <SampleDialog key={sampleFor.id} leadId={leadId} line={sampleFor} onClose={() => setSampleFor(null)} onSaved={done} />}
+      {sampleFor && <SampleDialog key={sampleFor.id} target={target} line={sampleFor} onClose={() => setSampleFor(null)} onSaved={done} />}
 
       {s.orders.map((o) => (
         <OrderPart key={o.id} order={o} />
@@ -111,7 +113,7 @@ export default function OrderParts({ leadId, summary: s, onChanged }) {
       )}
       {placing && (
         <PlaceOrderForm
-          leadId={leadId}
+          target={target}
           lines={s.items}
           discountPct={s.quotation?.discount_pct || 0}
           hasOrder={plan.has_order}
@@ -155,7 +157,7 @@ function SampleCell({ line, canUpload, onUpload }) {
 
 // Sales uploads a sample for one line — in a dialog that names the line,
 // with its samples so far. Closing it with files picked asks first.
-function SampleDialog({ leadId, line, onClose, onSaved }) {
+function SampleDialog({ target, line, onClose, onSaved }) {
   const { master } = useOrderMaster();
   const extensions = master?.sample_extensions || [];
   const [files, setFiles] = useState([]);
@@ -182,7 +184,7 @@ function SampleDialog({ leadId, line, onClose, onSaved }) {
   async function handleUpload(e) {
     e.preventDefault();
     const form = new FormData();
-    form.append("lead_id", leadId);
+    Object.entries(target).forEach(([key, value]) => form.append(key, value));
     form.append("quotation_item_id", line.id);
     if (remark.trim()) form.append("remark", remark.trim());
     files.forEach((f) => form.append("files", f));
@@ -253,7 +255,7 @@ function SampleDialog({ leadId, line, onClose, onSaved }) {
 // Accounts places an order part: tick lines, set each quantity (defaults
 // to what is left). Lines waiting for a sample can't be ticked.
 // discountPct — the approved quotation's discount, applied to every part.
-function PlaceOrderForm({ leadId, lines, discountPct, hasOrder, onCancel, onSaved }) {
+function PlaceOrderForm({ target, lines, discountPct, hasOrder, onCancel, onSaved }) {
   const open = lines.filter((l) => l.remaining_quantity > 0);
   const [picked, setPicked] = useState(() => Object.fromEntries(open.filter((l) => l.can_order).map((l) => [l.id, String(l.remaining_quantity)])));
   const [note, setNote] = useState("");
@@ -291,7 +293,7 @@ function PlaceOrderForm({ leadId, lines, discountPct, hasOrder, onCancel, onSave
     const updated = await save.post(
       ORDER_API.create,
       {
-        lead_id: leadId,
+        ...target,
         note: note.trim() || undefined,
         items: chosen.map((l) => ({ quotation_item_id: l.id, quantity: picked[l.id] === "" ? undefined : Number(picked[l.id]) })),
       },

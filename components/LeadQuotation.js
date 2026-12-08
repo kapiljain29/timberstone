@@ -8,28 +8,36 @@
 // grand total, PDF), Update (Quotations → Edit — saved as a new revision
 // with its reason and PDF) and the full history, every revision with its
 // own PDF. Without one yet: Create (Quotations → Add).
+// An add-on quotation (type "addon") belongs to an add-on request marked on
+// site (components/SiteAddons.js): read with /quotations/addon by the
+// request's id, created from the request's items (each product's price
+// now) while the request is open.
 
 import { useState } from "react";
 import { Alert, Box, DataTable, Detail, DetailGroup, LoadError } from "@/components/ui";
 import QuotationForm from "@/components/QuotationForm";
 import QuotationClientDecision from "@/components/QuotationClientDecision";
 import { formatAmount, formatDate, formatDateTime } from "@/lib/format";
+import { ADDON_REQUEST_STATUS } from "@/lib/addons";
 import { CLIENT_STATUS, QUOTATION_API, QUOTATION_TYPES } from "@/lib/quotation";
 import { useCan } from "@/lib/roles";
 import { ALL_BRANCHES } from "@/lib/team";
 import { useApiData } from "@/lib/useApi";
 
 /**
- * lead — /leads/details; type — "tentative" (default) / "final";
- * onSaved() reloads the lead (booking pre-fills from the quotation).
+ * lead — /leads/details (for an add-on: { id, full_name, company_name,
+ * branch_name } is enough); type — "tentative" (default) / "final" /
+ * "addon"; addonRequest — the add-on request (type "addon"); onSaved()
+ * reloads the lead (booking pre-fills from the quotation).
  */
-export default function LeadQuotation({ lead, type = "tentative", onSaved }) {
+export default function LeadQuotation({ lead, type = "tentative", addonRequest = null, onSaved }) {
   const can = useCan();
   const kind = QUOTATION_TYPES[type];
   const isFinal = type === "final";
+  const isAddon = type === "addon";
   // Final: the site's measurement in use ({ version, submitted_at }) — needed to create it.
   const measured = lead.site?.latest_measurement || null;
-  const quotation = useApiData(kind.path, { lead_id: lead.id }, { branchId: ALL_BRANCHES });
+  const quotation = useApiData(kind.path, isAddon ? { addon_request_id: addonRequest.id } : { lead_id: lead.id }, { branchId: ALL_BRANCHES });
   // "create" | "update" | null — which form is open.
   const [editing, setEditing] = useState(null);
   const q = quotation.data;
@@ -56,8 +64,17 @@ export default function LeadQuotation({ lead, type = "tentative", onSaved }) {
       const ready = tentative.data !== null ? !tentativeCurrentId || tentativeItems.data?.id === tentativeCurrentId : !tentative.loading;
       if (!ready) return <div className="wf-empty">Loading the tentative quotation…</div>;
     }
-    const startFrom = isFinal && tentativeCurrentId ? tentativeItems.data : null;
-    return <QuotationForm lead={lead} type={type} revision={startFrom} onSaved={saved} onCancel={() => setEditing(null)} />;
+    const startFrom = isAddon ? addonStart(lead, addonRequest) : isFinal && tentativeCurrentId ? tentativeItems.data : null;
+    return (
+      <QuotationForm
+        lead={lead}
+        type={type}
+        revision={startFrom}
+        addonRequestId={isAddon ? addonRequest.id : null}
+        onSaved={saved}
+        onCancel={() => setEditing(null)}
+      />
+    );
   }
   if (editing === "update") {
     if (currentItems.error) return <LoadError error={currentItems.error} onRetry={currentItems.reload} />;
@@ -65,7 +82,7 @@ export default function LeadQuotation({ lead, type = "tentative", onSaved }) {
     return <QuotationForm lead={lead} type={type} quotation={q} revision={currentItems.data} onSaved={saved} onCancel={() => setEditing(null)} />;
   }
 
-  const canCreate = can("quotations.add") && (!isFinal || measured);
+  const canCreate = can("quotations.add") && (isAddon ? addonRequest.request_status === ADDON_REQUEST_STATUS.OPEN : !isFinal || measured);
   // Final: a newer measurement than the current version.
   const newerMeasurement = isFinal && q && measured && current && new Date(measured.submitted_at) > new Date(current.created_at);
 
@@ -103,7 +120,11 @@ export default function LeadQuotation({ lead, type = "tentative", onSaved }) {
       ) : !q ? (
         !quotation.error && (
           <div className="wf-empty">
-            {isFinal && !measured
+            {isAddon
+              ? can("quotations.add")
+                ? "No add-on quotation yet — make it from the items the supervisor marked."
+                : "No add-on quotation yet — Sales makes it from the items the supervisor marked."
+              : isFinal && !measured
               ? "The Final Quotation can be made once the site's supervisor uploads the measurement."
               : isFinal
                 ? can("quotations.add")
@@ -131,7 +152,7 @@ export default function LeadQuotation({ lead, type = "tentative", onSaved }) {
           <QuotationClientDecision
             quotation={q}
             label={kind.label}
-            isFinal={isFinal}
+            isFinal={isFinal || isAddon}
             onDecided={(updated) => {
               quotation.patch(() => updated);
               onSaved();
@@ -155,4 +176,25 @@ export default function LeadQuotation({ lead, type = "tentative", onSaved }) {
       )}
     </Box>
   );
+}
+
+// A new add-on quotation starts from the request's items, at each
+// product's price now (QuotationForm's revision shape).
+function addonStart(lead, request) {
+  return {
+    party_name: lead.company_name || lead.full_name,
+    place: lead.branch_name || "",
+    items: request.items.map((i) => ({
+      category_id: i.category_id,
+      category_name: i.category_name,
+      product_id: i.product_id,
+      product_name: i.product_name,
+      area: i.area,
+      colour_pattern: i.colour_pattern || "",
+      quantity: i.quantity,
+      current_price: i.current_price,
+    })),
+    freight: 0,
+    round_off: 0,
+  };
 }

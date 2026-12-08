@@ -1,13 +1,13 @@
 "use client";
 
-// Quotation form (tentative or final) — create (POST /quotations/create)
+// Quotation form (tentative, final or add-on) — create (POST /quotations/create)
 // and every update (POST /quotations/update — saved as a new revision, with
 // the reason). Lines: category (Categories master), product (searched within
 // the category as you type), area, colour pattern (suggestions from the
 // product's colours as you type, or free text such as "As per client choice"),
 // quantity (sq.ft) and rate (₹/sq.ft — the product's price, read-only; the
 // API uses the price in force when saving). The discount (Final Quotation
-// only — never the Tentative one) is on the whole quotation: the discount slab (Site Settings → Quotation) its products'
+// only — never the Tentative or an add-on one) is on the whole quotation: the discount slab (Site Settings → Quotation) its products'
 // total reaches. The amounts and totals shown are a preview — the API
 // calculates what is saved and generates the PDF.
 
@@ -62,13 +62,14 @@ function initialValues(lead, revision) {
 }
 
 /**
- * lead — /leads/details. type — "tentative" / "final" (QUOTATION_TYPES).
+ * lead — /leads/details. type — "tentative" / "final" / "addon"
+ * (QUOTATION_TYPES; an add-on one is created for addonRequestId).
  * quotation + revision — the quotation and its current revision (with
  * items) when updating. To create: quotation null, and revision = one to
  * start from (e.g. the tentative quotation's lines for the final one) or
  * null for a blank form. onSaved(quotation), onCancel().
  */
-export default function QuotationForm({ lead, type = "tentative", quotation = null, revision = null, onSaved, onCancel }) {
+export default function QuotationForm({ lead, type = "tentative", quotation = null, revision = null, addonRequestId = null, onSaved, onCancel }) {
   const [initial] = useState(() => initialValues(lead, revision));
   const [form, setForm] = useState(initial);
   const save = useSubmit();
@@ -128,7 +129,7 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
     };
     const saved = await save.post(
       updating ? QUOTATION_API.update : QUOTATION_API.create,
-      updating ? { ...body, id: quotation.id, remark: form.remark } : { ...body, lead_id: lead.id, quotation_type: type },
+      updating ? { ...body, id: quotation.id, remark: form.remark } : { ...body, lead_id: lead.id, quotation_type: type, ...(addonRequestId ? { addon_request_id: addonRequestId } : {}) },
       { branchId: ALL_BRANCHES }
     );
     if (saved) onSaved(saved);

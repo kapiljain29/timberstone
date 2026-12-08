@@ -25,8 +25,8 @@ const DECISION_LABELS = {
 
 /**
  * quotation — the card's quotation (with client_status, decisions);
- * label — "Final Quotation" / "Tentative Quotation"; isFinal — payments
- * start on approval; onDecided(updated quotation).
+ * label — "Final Quotation" / "Tentative Quotation" / "Add-on Quotation";
+ * isFinal — payments start on approval (final and add-on); onDecided(updated quotation).
  */
 export default function QuotationClientDecision({ quotation: q, label, isFinal, onDecided }) {
   const can = useCan();
