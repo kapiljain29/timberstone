@@ -164,6 +164,20 @@ const GROUPS = {
         ],
       },
       { title: "Send a WhatsApp message when…", dependsOn: "wa_enabled", templates: true },
+      {
+        title: "New Lead Brochure",
+        dependsOn: "wa_enabled",
+        note: "Sent as the PDF header of the “A new lead is created” template. Its header must be a Document in Meta.",
+        fields: [
+          {
+            key: "wa_lead_document",
+            label: "PDF File in the Uploads Folder",
+            type: "text",
+            full: true,
+            hint: "File name inside the server's uploads folder, e.g. TIMBERSTONE-ITALIAN-PAINT-PROFILE-2026.pdf. Blank = that default.",
+          },
+        ],
+      },
     ],
   },
   integrations: {
