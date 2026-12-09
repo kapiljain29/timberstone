@@ -5,22 +5,25 @@
 // the reason). Lines: category (Categories master), product (searched within
 // the category as you type), area, colour pattern (suggestions from the
 // product's colours as you type, or free text such as "As per client choice"),
-// quantity (sq.ft) and rate (₹/sq.ft — the product's price, read-only; the
-// API uses the price in force when saving). The discount (Final Quotation
-// only — never the Tentative or an add-on one) is on the whole quotation: the discount slab (Site Settings → Quotation) its products'
-// total reaches. The amounts and totals shown are a preview — the API
-// calculates what is saved and generates the PDF.
+// quantity (sq.ft), MRP (₹/sq.ft — the product's price, read-only; the
+// API uses the price in force when saving) and discount % per line
+// (Tentative and Final only, when Site Settings → Quotation allows it).
+// A Tentative line can't go above its limit (unless Site Settings allows
+// it with approval). Otherwise a line above the limit needs a reason and
+// sends the revision for approval (Approvals); a Final Quotation may also need Accounts' approval
+// — the client's answer waits for both. The amounts and totals shown are a
+// preview — the API calculates what is saved and generates the PDF.
 
 import { useState } from "react";
-import { Box, DataTable, FieldError } from "@/components/ui";
+import { Alert, Box, DataTable, FieldError } from "@/components/ui";
 import Autocomplete from "@/components/Autocomplete";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { formatAmount, todayDate } from "@/lib/format";
-import { QUOTATION_API, QUOTATION_TYPES, quotationTotals, useQuotationMaster } from "@/lib/quotation";
+import { QUOTATION_API, QUOTATION_TYPES, discountCapped, discountLimit, quotationTotals, useQuotationMaster } from "@/lib/quotation";
 import { ALL_BRANCHES } from "@/lib/team";
 import { useSubmit } from "@/lib/useApi";
 
-const EMPTY_LINE = { category_id: "", product_id: "", product_name: "", area: "interior", colour_pattern: "", quantity: "", rate: "" };
+const EMPTY_LINE = { category_id: "", product_id: "", product_name: "", area: "interior", colour_pattern: "", quantity: "", rate: "", discount_pct: "" };
 
 // A product's price as the line's rate ("" = no price set — can't be quoted).
 const priceText = (price) => (price === null || price === undefined ? "" : String(price));
@@ -28,13 +31,15 @@ const priceText = (price) => (price === null || price === undefined ? "" : Strin
 // Always offered as a colour pattern, whatever the product.
 const CLIENT_CHOICE = { name: "As per client choice" };
 
-// Form values from a saved revision (to update it) or the lead (to create).
+// Form values from a revision (to update it — a draft keeps its date and
+// reason) or the lead (to create).
 function initialValues(lead, revision) {
   if (revision) {
+    const draft = Boolean(revision.is_draft);
     return {
       party_name: revision.party_name,
       place: revision.place,
-      quotation_date: todayDate(),
+      quotation_date: draft ? revision.quotation_date : todayDate(),
       items: revision.items.map((i) => ({
         category_id: i.category_id || "",
         product_id: i.product_id,
@@ -44,10 +49,12 @@ function initialValues(lead, revision) {
         quantity: String(i.quantity),
         // The product's price now — what this revision will be saved with.
         rate: priceText(i.current_price),
+        discount_pct: Number(i.discount_pct) > 0 ? String(i.discount_pct) : "",
       })),
       freight: revision.freight ? String(revision.freight) : "",
       round_off: revision.round_off ? String(revision.round_off) : "",
-      remark: "",
+      remark: draft ? revision.remark || "" : "",
+      discount_reason: "",
     };
   }
   return {
@@ -58,6 +65,7 @@ function initialValues(lead, revision) {
     freight: "",
     round_off: "",
     remark: "",
+    discount_reason: "",
   };
 }
 
@@ -76,6 +84,11 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
   const [confirm, confirmDialog] = useConfirm();
   const { master } = useQuotationMaster();
   const updating = Boolean(quotation);
+  // Changing the draft in place (vs. making a new revision).
+  const editingDraft = Boolean(quotation?.has_draft);
+  // The reason for the change: needed to save any revision after the first
+  // (not the first version's draft, not while saving as a draft).
+  const askRemark = updating && !(editingDraft && revision?.revision === 0);
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
 
   // A line's category may since have been deactivated: keep it selectable.
@@ -83,11 +96,21 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
   for (const i of revision?.items || []) {
     if (i.category_id && !categories.some((c) => c.id === i.category_id)) categories.push({ id: i.category_id, category_name: i.category_name });
   }
-  // Only the Final Quotation is discounted — the Tentative one never is.
-  const slabs = (quotation?.quotation_type || type) === "final" ? master?.discount_slabs || [] : [];
-  const totals = quotationTotals(form.items, { freight: form.freight, gstRate: master?.gst_rate, slabs });
-  // The next slab up, to tell Sales how much more earns a bigger discount.
-  const nextSlab = slabs.find((slab) => slab.min_amount > totals.subtotal);
+  const quoteType = quotation?.quotation_type || type;
+  const totals = quotationTotals(form.items, { freight: form.freight, gstRate: master?.gst_rate });
+  // Line discounts: the highest % without approval (null = none allowed —
+  // turned off, or an add-on quotation). The column also shows while a
+  // line still has a discount (from an earlier revision) so it can be
+  // cleared.
+  const limit = discountLimit(master?.discount, quoteType);
+  const pctOf = (line) => Number(line.discount_pct) || 0;
+  const showDiscount = limit !== null || form.items.some((line) => pctOf(line) > 0);
+  // Capped (Tentative by default): the limit is the most allowed — above
+  // it is an error, not an approval.
+  const capped = limit !== null && discountCapped(master?.discount, quoteType);
+  const aboveLimit = (line) => limit !== null && pctOf(line) > limit;
+  const needsApproval = !capped && form.items.some(aboveLimit);
+  const needsAccounts = quoteType === "final" && Boolean(master?.discount?.accounts_approval);
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const patchLine = (index, patch) =>
@@ -111,7 +134,7 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
     onCancel();
   }
 
-  async function handleSave(e) {
+  async function handleSave(e, asDraft = false) {
     e.preventDefault();
     const toNumber = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
     const body = {
@@ -123,9 +146,12 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
         area: line.area,
         colour_pattern: line.colour_pattern,
         quantity: toNumber(line.quantity),
+        discount_pct: toNumber(line.discount_pct),
       })),
       freight: toNumber(form.freight),
       round_off: toNumber(form.round_off),
+      ...(needsApproval && !asDraft ? { discount_reason: form.discount_reason } : {}),
+      as_draft: asDraft,
     };
     const saved = await save.post(
       updating ? QUOTATION_API.update : QUOTATION_API.create,
@@ -196,9 +222,9 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
         <div className="wf-field">
           <label className="wf-required">Products</label>
           <DataTable
-            columns={["Category", "Product", "Area's", "Colour Pattern", "Qty (sq.ft)", "Rate / Sq.ft", "Amount", ""]}
-            widths={["15%", "20%", "10%", "16%", "10%", "10%", "12%", "7%"]}
-            align={[null, null, null, null, null, "right", "right", "right"]}
+            columns={["Category", "Product", "Area's", "Colour Pattern", "Qty (sq.ft)", "MRP / Sq.ft", ...(showDiscount ? ["Discount %"] : []), "Amount", ""]}
+            widths={showDiscount ? ["13%", "18%", "9%", "14%", "9%", "9%", "9%", "12%", "7%"] : ["15%", "20%", "10%", "16%", "10%", "10%", "12%", "7%"]}
+            align={[null, null, null, null, null, "right", ...(showDiscount ? [null] : []), "right", "right"]}
             rows={form.items.map((line, index) => [
               <select
                 key="g"
@@ -271,10 +297,36 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
                 inputMode: "decimal",
                 "aria-label": `Quantity, line ${index + 1}`,
               }),
-              <span key="r" className="wf-nowrap" aria-label={`Rate, line ${index + 1}`}>
+              <span key="r" className="wf-nowrap" aria-label={`MRP, line ${index + 1}`}>
                 {!line.product_id ? "—" : line.rate === "" ? <span className="wf-cell-sub">No price set</span> : formatAmount(line.rate)}
               </span>,
-              formatAmount(totals.amounts[index]),
+              ...(showDiscount
+                ? [
+                    <div key="d" className="wf-field">
+                      {lineInput(index, "discount_pct", {
+                        key: "di",
+                        type: "number",
+                        min: "0",
+                        max: capped ? String(limit) : "100",
+                        step: "0.01",
+                        inputMode: "decimal",
+                        placeholder: "0",
+                        "aria-label": `Discount %, line ${index + 1}`,
+                      })}
+                      {aboveLimit(line) &&
+                        (capped ? (
+                          <span className="wf-cell-sub wf-text-risk">Max {limit}% allowed</span>
+                        ) : (
+                          <span className="wf-cell-sub wf-text-warn">Above {limit}% — needs approval</span>
+                        ))}
+                      <FieldError>{save.fieldErrors[`items.${index}.discount_pct`]}</FieldError>
+                    </div>,
+                  ]
+                : []),
+              <span key="m" className="wf-nowrap">
+                {formatAmount(totals.amounts[index] - totals.discounts[index])}
+                {totals.discounts[index] > 0 && <span className="wf-cell-sub">{`− ${formatAmount(totals.discounts[index])} off ${formatAmount(totals.amounts[index])}`}</span>}
+              </span>,
               <button
                 key="x"
                 type="button"
@@ -294,21 +346,20 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
             </button>
             <div className="wf-quote-summary" aria-label="Totals">
               <div className="wf-quote-summary-row">
-                <span>Subtotal</span>
+                <span>{totals.discountAmount > 0 ? "Amount Before Discount" : "Subtotal"}</span>
                 <span>{formatAmount(totals.subtotal)}</span>
               </div>
-              {totals.discountPct > 0 && (
-                <div className="wf-quote-summary-row">
-                  <span>Less: Discount @ {totals.discountPct}%</span>
-                  <span>− {formatAmount(totals.discountAmount)}</span>
-                </div>
-              )}
-              {nextSlab && totals.subtotal > 0 && (
-                <div className="wf-quote-summary-row muted">
-                  <span>
-                    {formatAmount(nextSlab.min_amount - totals.subtotal)} more for {nextSlab.discount_pct}% off
-                  </span>
-                </div>
+              {totals.discountAmount > 0 && (
+                <>
+                  <div className="wf-quote-summary-row">
+                    <span>Less: Discount</span>
+                    <span>− {formatAmount(totals.discountAmount)}</span>
+                  </div>
+                  <div className="wf-quote-summary-row">
+                    <span>Subtotal</span>
+                    <span>{formatAmount(totals.subtotal - totals.discountAmount)}</span>
+                  </div>
+                </>
               )}
               <div className="wf-quote-summary-row">
                 <label htmlFor="quote-freight">Freight (₹)</label>
@@ -356,9 +407,42 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
             </div>
           </div>
           <FieldError>{save.fieldErrors.freight || save.fieldErrors.round_off}</FieldError>
+          {limit !== null && (
+            <p className="wf-login-field-hint">
+              {capped
+                ? `Discount up to ${limit}% per line is allowed.`
+                : `Discount up to ${limit}% per line is allowed; above that the quotation needs approval before it goes to the client.`}
+            </p>
+          )}
         </div>
 
-        {updating && (
+        {needsApproval && (
+          <>
+            <Alert tone="info">
+              {`A line's discount is above ${limit}%. On saving, this quotation goes for approval — you can mark the client's answer once it is approved.`}
+            </Alert>
+            <div className="wf-field">
+              <label htmlFor="quote-discount-reason">Reason for the Higher Discount</label>
+              <textarea
+                id="quote-discount-reason"
+                required
+                className="wf-textarea"
+                rows={2}
+                value={form.discount_reason}
+                onChange={(e) => set("discount_reason", e.target.value)}
+                placeholder="e.g. Repeat client; matching a competitor's rate"
+                maxLength={1000}
+                disabled={save.submitting}
+              />
+              <FieldError>{save.fieldErrors.discount_reason}</FieldError>
+            </div>
+          </>
+        )}
+        {needsAccounts && (
+          <Alert tone="info">Every Final Quotation is approved by Accounts before it goes to the client{needsApproval ? " — after the discount is approved" : ""}.</Alert>
+        )}
+
+        {askRemark && (
           <div className="wf-field">
             <label htmlFor="quote-remark">Reason for the Change</label>
             <textarea
@@ -372,16 +456,25 @@ export default function QuotationForm({ lead, type = "tentative", quotation = nu
               maxLength={1000}
               disabled={save.submitting}
             />
+            <p className="wf-login-field-hint">Needed to save — not for a draft.</p>
             <FieldError>{save.fieldErrors.remark}</FieldError>
           </div>
         )}
+        <p className="wf-login-field-hint">
+          {editingDraft
+            ? `You're changing the draft ${revision?.ref_no || ""}. Save as Draft keeps it a draft; Save makes it final${needsApproval || needsAccounts ? " and sends it for approval" : ""} — then it can be sent to the client.`
+            : `Save as Draft to finish it later — a draft isn't sent for approval or to the client. Save makes it final${needsApproval || needsAccounts ? " and sends it for approval" : ""} — then it can be sent to the client.`}
+        </p>
 
         <div className="wf-actions-end">
           <button type="button" className="wf-btn" onClick={handleCancel} disabled={save.submitting}>
             Cancel
           </button>
+          <button type="button" className="wf-btn" onClick={(e) => handleSave(e, true)} disabled={save.submitting}>
+            Save as Draft
+          </button>
           <button type="submit" className="wf-btn primary" disabled={save.submitting}>
-            {save.submitting ? "Saving…" : updating ? "Save Revision & PDF" : "Create Quotation & PDF"}
+            {save.submitting ? "Saving…" : `Save Quotation${needsApproval || needsAccounts ? " — Send for Approval" : ""}`}
           </button>
         </div>
       </Box>

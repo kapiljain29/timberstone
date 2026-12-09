@@ -7,16 +7,23 @@
 // quotation's lines). Shows the current version (ref no., date, area,
 // grand total, PDF), Update (Quotations → Edit — saved as a new revision
 // with its reason and PDF) and the full history, every revision with its
-// own PDF. Without one yet: Create (Quotations → Add).
+// own PDF. Without one yet: Create (Quotations → Add). A version with a
+// discount above the limit, or a Final Quotation needing Accounts, shows
+// its approvals (components/QuotationApprovals.js) — the client's answer
+// waits for them. A version can be saved as a draft (Edit Draft changes it
+// in place; marked Draft) — once saved, Send to Client
+// (components/QuotationSendToClient.js) and then the client's answer.
 // An add-on quotation (type "addon") belongs to an add-on request marked on
 // site (components/SiteAddons.js): read with /quotations/addon by the
 // request's id, created from the request's items (each product's price
 // now) while the request is open.
 
 import { useState } from "react";
-import { Alert, Box, DataTable, Detail, DetailGroup, LoadError } from "@/components/ui";
+import { Alert, Badge, Box, DataTable, Detail, DetailGroup, LoadError } from "@/components/ui";
 import QuotationForm from "@/components/QuotationForm";
 import QuotationClientDecision from "@/components/QuotationClientDecision";
+import QuotationApprovals from "@/components/QuotationApprovals";
+import QuotationSendToClient from "@/components/QuotationSendToClient";
 import { formatAmount, formatDate, formatDateTime } from "@/lib/format";
 import { ADDON_REQUEST_STATUS } from "@/lib/addons";
 import { CLIENT_STATUS, QUOTATION_API, QUOTATION_TYPES } from "@/lib/quotation";
@@ -104,7 +111,7 @@ export default function LeadQuotation({ lead, type = "tentative", addonRequest =
             // Approved by the client = locked (undo the approval to revise).
             q.client_status !== CLIENT_STATUS.APPROVED && (
               <button type="button" className="wf-link-btn" onClick={() => setEditing("update")}>
-                Update Quotation
+                {q.has_draft ? "Edit Draft" : "Update Quotation"}
               </button>
             )
           : canCreate && (
@@ -138,10 +145,11 @@ export default function LeadQuotation({ lead, type = "tentative", addonRequest =
           {newerMeasurement && (
             <Alert tone="info">{`Measurement v${measured.version} was uploaded after this version — update the quotation if the measurements changed.`}</Alert>
           )}
-          <DetailGroup title={`Current — ${current.ref_no}`}>
+          <DetailGroup title={`Current — ${current.ref_no}${current.is_draft ? " (Draft)" : ""}`}>
             <Detail label="Party">{current.party_name}</Detail>
             <Detail label="Date">{formatDate(current.quotation_date)}</Detail>
             <Detail label="Total Area">{`${Number(current.total_area).toLocaleString("en-IN")} sq.ft`}</Detail>
+            {Number(current.discount_amount) > 0 && <Detail label="Discount">{`− ${formatAmount(current.discount_amount)}`}</Detail>}
             <Detail label="Total (before GST)">{formatAmount(current.total)}</Detail>
             <Detail label={`GST @ ${current.gst_rate}%`}>{formatAmount(current.gst_amount)}</Detail>
             <Detail label="Grand Total">
@@ -149,6 +157,8 @@ export default function LeadQuotation({ lead, type = "tentative", addonRequest =
             </Detail>
             <Detail label="PDF">{pdfLink(current)}</Detail>
           </DetailGroup>
+          <QuotationApprovals revision={current} />
+          <QuotationSendToClient quotation={q} onSent={(updated) => quotation.patch(() => updated)} />
           <QuotationClientDecision
             quotation={q}
             label={kind.label}
@@ -161,13 +171,16 @@ export default function LeadQuotation({ lead, type = "tentative", addonRequest =
           <div className="wf-field">
             <label>History ({q.revisions.length})</label>
             <DataTable
-              columns={["Version", "Saved", "By", "Grand Total", "Reason", "PDF"]}
+              columns={["Version", "Saved", "By", "Grand Total", "Reason", "Sent", "PDF"]}
               rows={q.revisions.map((r) => [
-                <strong key="v">{r.ref_no}</strong>,
-                formatDateTime(r.created_at),
+                <span key="v">
+                  <strong>{r.ref_no}</strong> {r.is_draft && <Badge tone="pending">Draft</Badge>}
+                </span>,
+                formatDateTime(r.is_draft ? r.updated_at : r.created_at),
                 r.created_by_name || "—",
                 formatAmount(r.grand_total),
                 r.remark || (r.revision === 0 ? "First version" : "—"),
+                r.sends?.length ? formatDateTime(r.sends[0].sent_at) : "—",
                 <span key="p">{pdfLink(r, "PDF")}</span>,
               ])}
             />

@@ -7,6 +7,10 @@
 // the Final Quotation the order's payments start), Not Approved (with the
 // client's reason — then revise it), or Undo Approval (reason required, not
 // once the order exists — the API refuses). The answers' history is listed.
+// Approve / Not Approved wait until the version's internal approvals
+// (discount above the limit, Accounts) are through (`ready_for_client` —
+// the reason is shown by QuotationApprovals) and it was sent to the client
+// (`sent_to_client` — QuotationSendToClient).
 
 import { useState } from "react";
 import { Badge, Detail, DetailGroup, FieldError } from "@/components/ui";
@@ -74,7 +78,8 @@ export default function QuotationClientDecision({ quotation: q, label, isFinal, 
     send(asking, remark);
   }
 
-  const canDecide = can("quotations.approve");
+  // Approved: Undo Approval; otherwise only once it was sent to the client.
+  const canDecide = can("quotations.approve") && (approved || (q.ready_for_client !== false && q.sent_to_client));
 
   return (
     <>

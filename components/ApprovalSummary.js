@@ -20,6 +20,24 @@ const SUMMARIES = {
       `${deal.length ? ` — tentative ${deal.join(", ")}` : ""}`
     );
   },
+  // A quotation revision with a line discount above its type's limit:
+  // payload { quotation_no, quotation_type, party_name, grand_total,
+  // discount_amount, max_discount_pct, limit_pct }.
+  quotation_discount: (a) => {
+    const p = a.payload || {};
+    return (
+      `${a.title} — ${p.party_name || a.lead_name || "the client"}, grand total ${formatAmount(p.grand_total)}` +
+      `${Number(p.discount_amount) > 0 ? `, discount ${formatAmount(p.discount_amount)}` : ""}`
+    );
+  },
+  // A Final Quotation revision Accounts approves before the client.
+  quotation_accounts: (a) => {
+    const p = a.payload || {};
+    return (
+      `${a.title} — ${p.party_name || a.lead_name || "the client"}, grand total ${formatAmount(p.grand_total)}` +
+      `${Number(p.discount_amount) > 0 ? ` after ${formatAmount(p.discount_amount)} discount` : ""}`
+    );
+  },
 };
 
 export function ApprovalSummary({ approval }) {

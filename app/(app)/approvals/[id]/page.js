@@ -72,6 +72,19 @@ export default function ApprovalPage() {
           <Detail label="Branch">{a.branch_name || "—"}</Detail>
           <Detail label="Requested By">{a.requested_by_name || "—"}</Detail>
           <Detail label="Requested On">{formatDateTime(a.created_at)}</Detail>
+          {a.quotation_revision && (
+            <Detail label="Quotation">
+              {a.quotation_revision.ref_no}
+              {a.quotation_revision.pdf_url && (
+                <>
+                  {" · "}
+                  <a href={a.quotation_revision.pdf_url} target="_blank" rel="noopener noreferrer" className="wf-link-btn">
+                    View PDF ↗
+                  </a>
+                </>
+              )}
+            </Detail>
+          )}
           <Detail label="Reason" wide>
             <span style={{ whiteSpace: "pre-line" }}>{a.reason}</span>
           </Detail>
@@ -94,7 +107,7 @@ export default function ApprovalPage() {
 
       {a.can_decide && <DecideForm approval={a} onDecided={(updated) => approval.patch(() => updated)} />}
       {!decided && !a.can_decide && can("approvals.approve") && (
-        <Alert tone="info">You asked for this approval — someone else from Management has to decide it.</Alert>
+        <Alert tone="info">You asked for this approval — someone else has to decide it.</Alert>
       )}
     </div>
   );

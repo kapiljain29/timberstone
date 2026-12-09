@@ -70,7 +70,11 @@ export default function OrderParts({ leadId, quotationId = null, summary: s, onC
               {l.extra_quantity > 0 && <div className="wf-sub">{`+ ${qty(l.extra_quantity)} extra approved`}</div>}
             </div>,
             formatAmount(l.rate),
-            formatAmount(l.amount),
+            // The line's discount (Sales, on the quotation) applies to every part.
+            <div key="a">
+              {formatAmount(l.amount)}
+              {l.discount_pct > 0 && <div className="wf-sub">{`less ${l.discount_pct}% discount`}</div>}
+            </div>,
             l.ordered_quantity ? qty(l.ordered_quantity) : "—",
             l.remaining_quantity ? <strong key="r">{qty(l.remaining_quantity)}</strong> : "—",
             <SampleCell
@@ -254,7 +258,8 @@ function SampleDialog({ target, line, onClose, onSaved }) {
 
 // Accounts places an order part: tick lines, set each quantity (defaults
 // to what is left). Lines waiting for a sample can't be ticked.
-// discountPct — the approved quotation's discount, applied to every part.
+// Each line keeps its quotation line's discount; discountPct — a discount on
+// the whole quotation (older quotations only), applied to every part.
 function PlaceOrderForm({ target, lines, discountPct, hasOrder, onCancel, onSaved }) {
   const open = lines.filter((l) => l.remaining_quantity > 0);
   const [picked, setPicked] = useState(() => Object.fromEntries(open.filter((l) => l.can_order).map((l) => [l.id, String(l.remaining_quantity)])));
@@ -263,7 +268,7 @@ function PlaceOrderForm({ target, lines, discountPct, hasOrder, onCancel, onSave
   const [confirm, confirmDialog] = useConfirm();
   const chosen = open.filter((l) => picked[l.id] !== undefined);
   const amount = discounted(
-    chosen.map((l) => ({ quantity: picked[l.id], rate: l.rate })),
+    chosen.map((l) => ({ quantity: picked[l.id], rate: l.rate, discount_pct: l.discount_pct })),
     discountPct
   ).net;
 
@@ -282,7 +287,7 @@ function PlaceOrderForm({ target, lines, discountPct, hasOrder, onCancel, onSave
     const ok = await confirm({
       title: `Place ${hasOrder ? "another order part" : "the order"} — ${chosen.length} ${chosen.length === 1 ? "line" : "lines"}?`,
       message:
-        `${chosen.map((l) => `${l.product_name}: ${qty(picked[l.id] || 0)} sq.ft`).join(", ")} — about ${formatAmount(amount)} before GST${discountPct ? `, after the quotation's ${discountPct}% discount` : ""}. ` +
+        `${chosen.map((l) => `${l.product_name}: ${qty(picked[l.id] || 0)} sq.ft`).join(", ")} — about ${formatAmount(amount)} before GST${discountPct || chosen.some((l) => l.discount_pct > 0) ? ", after the quotation's discount" : ""}. ` +
         `It gets its own order number; the sales team and the site's Operation Head are notified. ${
           rest > 0 ? `${rest} ${rest === 1 ? "line stays" : "lines stay"} to be ordered later.` : "This orders everything that is left."
         } An order can't be deleted.`,
@@ -373,7 +378,7 @@ function OrderPart({ order: o }) {
       <DetailGroup title={`Order ${o.order_no}`}>
         <Detail label="Placed">{`${formatDateTime(o.created_at)}${o.created_by_name ? ` by ${o.created_by_name}` : ""}`}</Detail>
         <Detail label="Amount">
-          {`${o.discount_amount > 0 ? `${formatAmount(o.order_amount + o.discount_amount)} − ${o.discount_pct}% discount ${formatAmount(o.discount_amount)} = ` : ""}` +
+          {`${o.discount_amount > 0 ? `${formatAmount(o.order_amount + o.discount_amount)} − discount ${formatAmount(o.discount_amount)} = ` : ""}` +
             `${formatAmount(o.order_amount)} + GST ${formatAmount(o.gst_amount)} = ${formatAmount(o.grand_total)}`}
         </Detail>
         <Detail label="Ready to Dispatch">{o.ready_to_dispatch_at ? formatDateTime(o.ready_to_dispatch_at) : "Not yet"}</Detail>
@@ -389,7 +394,17 @@ function OrderPart({ order: o }) {
       <DataTable
         columns={["Product", "Area", "Colour / Pattern", "Quantity (sq.ft)", "Rate (₹/sq.ft)", "Amount"]}
         align={[null, null, null, "right", "right", "right"]}
-        rows={o.items.map((i) => [<strong key="p">{i.product_name}</strong>, i.area_label, i.colour_pattern, qty(i.quantity), formatAmount(i.rate), formatAmount(i.amount)])}
+        rows={o.items.map((i) => [
+          <strong key="p">{i.product_name}</strong>,
+          i.area_label,
+          i.colour_pattern,
+          qty(i.quantity),
+          formatAmount(i.rate),
+          <div key="a">
+            {formatAmount(i.amount - i.discount_amount)}
+            {i.discount_amount > 0 && <div className="wf-sub">{`${formatAmount(i.amount)} less ${i.discount_pct}%`}</div>}
+          </div>,
+        ])}
       />
     </div>
   );

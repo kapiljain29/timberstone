@@ -948,6 +948,16 @@ button {
   font-size: 11.5px;
   color: var(--faint);
 }
+/* A note that needs attention (e.g. a discount above the limit). */
+.wf-table .wf-cell-sub.wf-text-warn {
+  color: var(--amber-text);
+  font-weight: 600;
+}
+/* Not allowed (e.g. a Tentative discount above its limit). */
+.wf-table .wf-cell-sub.wf-text-risk {
+  color: var(--risk-text);
+  font-weight: 600;
+}
 /* Amount columns (DataTable align "right"). */
 .wf-table .wf-num {
   text-align: right;
