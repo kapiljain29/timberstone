@@ -6,12 +6,14 @@ import { useEffect, useState } from "react";
 import AuthCard, { AuthInput, AuthPasswordInput } from "@/components/AuthCard";
 import { InstallAppLink } from "@/components/InstallBar";
 import { ApiError, login, logout } from "@/lib/api";
-import { getWebRole, useRoleId, webRoleIdForApiUser } from "@/lib/roles";
+import { setOnboarded } from "@/lib/install";
+import { getWebRole, SUPERVISOR_HOME, SUPERVISOR_SLUG, useMyUser, useRoleId, webRoleIdForApiUser } from "@/lib/roles";
 
 // Web panel sign-in (POST /api/public/auth/login). Every role whose
 // permissions open at least one panel section can sign in (lib/roles.js);
-// a role with none sees a notice, and Supervisors are pointed to the
-// Timberstone Field app instead.
+// a role with none sees a notice. Supervisors are sent to the Supervisor
+// app screens (/m): the installed app opens here (manifest start_url "/"),
+// so they must be able to sign in from this page too.
 
 
 // Only same-site paths, so ?next= can't send the user to another site.
@@ -23,17 +25,21 @@ function nextPath(fallback) {
 export default function LoginPage() {
   const router = useRouter();
   const roleId = useRoleId();
+  const user = useMyUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
-  const [notice, setNotice] = useState(""); // "supervisor" | "not-enabled"
+  const [notice, setNotice] = useState(""); // "not-enabled"
 
   // Already signed in through the API — skip the form.
   useEffect(() => {
-    if (roleId && getWebRole(roleId).fromApi) router.replace(nextPath(getWebRole(roleId).home));
-  }, [roleId, router]);
+    if (user?.role === SUPERVISOR_SLUG) {
+      setOnboarded(true);
+      router.replace(SUPERVISOR_HOME);
+    } else if (roleId && getWebRole(roleId).fromApi) router.replace(nextPath(getWebRole(roleId).home));
+  }, [user, roleId, router]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -52,11 +58,13 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const { user } = await login(email.trim(), password);
+      // Supervisor: the effect above sends them to the Supervisor app.
+      if (user.role === SUPERVISOR_SLUG) return;
       const webRoleId = webRoleIdForApiUser(user);
       if (!webRoleId) {
         // Valid account, but this role's panel isn't on the API yet.
         await logout();
-        setNotice(user.role === "supervisor" ? "supervisor" : "not-enabled");
+        setNotice("not-enabled");
         return;
       }
       router.replace(nextPath(getWebRole(webRoleId).home));
@@ -81,12 +89,6 @@ export default function LoginPage() {
         {error && (
           <div className="wf-login-alert error" role="alert">
             {error}
-          </div>
-        )}
-        {notice === "supervisor" && (
-          <div className="wf-login-alert info" role="alert">
-            Supervisors work from the <b>Timberstone Field</b> mobile app.{" "}
-            <Link href="/m/install">Install the app →</Link>
           </div>
         )}
         {notice === "not-enabled" && (
