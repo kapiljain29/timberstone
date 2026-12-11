@@ -270,7 +270,8 @@ function Leads() {
                 l.branch_name || "—",
                 [l.lead_source_name, l.lead_sub_source_name].filter(Boolean).join(" / ") || "—",
                 optionLabel(master?.budgets, l.budget),
-                ...(activity ? [l.assignees.map((a) => a.name).join(", ") || <Badge key="u">Unassigned</Badge>] : []),
+                // Latest assignee only (assignees come oldest first; assigning is additive).
+                ...(activity ? [l.assignees.at(-1)?.name || <Badge key="u">Unassigned</Badge>] : []),
                 l.status_name ? (
                   <Badge key="s" tone={leadStatusTone(l.status_name)}>
                     {l.status_name}

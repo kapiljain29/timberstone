@@ -185,7 +185,7 @@ export default function DashboardPage() {
                   ) : (
                     "—"
                   ),
-                  ...(activity ? [l.assigned_to_names.join(", ") || "Unassigned"] : []),
+                  ...(activity ? [l.assigned_to_names.at(-1) || "Unassigned"] : []),
                   formatDateTime(l.created_at),
                 ])}
               />
