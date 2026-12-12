@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Badge, Box, BranchFilter, DataTable, FilterPanel, LoadError, Pagination, SearchField, TabBar } from "@/components/ui";
-import { formatAmount, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { ORDER_API, orderHref, orderStageTone, useOrderMaster } from "@/lib/orders";
 import { QUOTATION_TYPES } from "@/lib/quotation";
 import { optionLabel, useBranchTabs } from "@/lib/team";
@@ -67,9 +67,7 @@ export default function OrdersPage() {
                 "Customer",
                 ordered ? "Order" : "Quotation",
                 "Branch",
-                "Grand Total",
-                "Received",
-                ordered ? "Due Before Dispatch" : "Advance Due",
+                // No payment amounts here (the accounts software holds them).
                 "Stage",
                 "",
               ]}
@@ -95,9 +93,6 @@ export default function OrdersPage() {
                   </div>
                 </div>,
                 o.branch_name || "—",
-                formatAmount(o.plan.grand_total),
-                formatAmount(o.plan.paid),
-                formatAmount(ordered ? o.plan.dispatch_remaining : o.plan.advance_remaining),
                 <Badge key="s" tone={orderStageTone(o.plan.stage)}>
                   {optionLabel(master?.order_stages, o.plan.stage) || o.plan.stage}
                 </Badge>,

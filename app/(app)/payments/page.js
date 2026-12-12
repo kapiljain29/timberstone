@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Box, BranchFilter, DataTable, DateField, FieldError, FilterPanel, LoadError, Pagination, SearchField, StatCard, TabBar } from "@/components/ui";
 import { useConfirm } from "@/components/ConfirmDialog";
 import PaymentStatusBadge from "@/components/PaymentStatusBadge";
-import { formatAmount, formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { orderHref } from "@/lib/orders";
 import { PAYMENT_API, PAYMENT_STATUS, usePaymentMaster } from "@/lib/payments";
 import { useCan } from "@/lib/roles";
@@ -23,6 +23,9 @@ const FILTERS = { branch: "all", payment_status: PAYMENT_STATUS.PENDING, search:
 // marks it received — only then does it count and what waits for it runs
 // (the lead is booked, the order moves on) — or rejects it with the
 // reason. Opens on Pending; ?status= picks another tab (all = every one).
+// No amounts are shown here (the client's accounts software holds them):
+// Accounts checks each payment there by its customer, type, reference and
+// date, then confirms it.
 export default function PaymentsPage() {
   return (
     <Suspense fallback={<div className="wf-empty">Loading…</div>}>
@@ -60,7 +63,6 @@ function Payments() {
   );
   const items = list.data?.items || [];
   const counts = list.data?.counts;
-  const amounts = list.data?.amounts;
   const tabs = [
     { value: PAYMENT_STATUS.PENDING, label: "Pending", tag: counts?.pending },
     { value: PAYMENT_STATUS.RECEIVED, label: "Received", tag: counts?.received },
@@ -72,7 +74,7 @@ function Payments() {
 
   async function markReceived(p) {
     const ok = await confirm({
-      title: `Mark ${formatAmount(p.amount)} from ${customer(p)} received?`,
+      title: `Mark the ${typeLabel(p).toLowerCase()} from ${customer(p)} received?`,
       message:
         `Only confirm once the money is in the account (${p.reference_no ? `ref. ${p.reference_no}, ` : ""}received on ${formatDate(p.paid_on)}). ` +
         `It then counts toward the ${typeLabel(p).toLowerCase()}${p.on_received_label ? ` and the lead is booked (${p.on_received_label.toLowerCase()})` : ""}, and ${p.created_by_name || "whoever recorded it"} is notified. This can't be undone.`,
@@ -92,11 +94,11 @@ function Payments() {
 
       <LoadError error={masterError} onRetry={reloadMaster} />
 
-      {amounts && (
+      {counts && (
         <div className="wf-cards">
           <StatCard value={counts.pending} label="Waiting for confirmation" color="var(--pending-text)" />
-          <StatCard value={formatAmount(amounts.pending)} label="Pending amount" />
-          <StatCard value={formatAmount(amounts.received)} label="Received" color="var(--done-text)" />
+          <StatCard value={counts.received} label="Received" color="var(--done-text)" />
+          <StatCard value={counts.rejected} label="Rejected" />
         </div>
       )}
 
@@ -138,8 +140,7 @@ function Payments() {
           !list.error && (
             <DataTable
               busy={list.loading}
-              columns={["Customer", "For", "Amount", "Reference", "Received On", "Recorded By", "Status", ""]}
-              align={[null, null, "right", null, null, null, null, null]}
+              columns={["Customer", "For", "Reference", "Received On", "Recorded By", "Status", ""]}
               emptyLabel={filters.active ? "No payments match these filters." : values.payment_status === PAYMENT_STATUS.PENDING ? "No payments waiting for confirmation." : "No payments yet."}
               rows={items.map((p) => [
                 <div key="c">
@@ -152,7 +153,6 @@ function Payments() {
                   {typeLabel(p)}
                   {p.on_received_label && p.payment_status === PAYMENT_STATUS.PENDING && <div className="wf-sub">On receipt: {p.on_received_label}</div>}
                 </div>,
-                <strong key="a">{formatAmount(p.amount)}</strong>,
                 <div key="m">
                   {p.reference_no || "—"}
                   {p.receipt_url && (
@@ -197,6 +197,7 @@ function Payments() {
             key={rejecting.id}
             payment={rejecting}
             customer={customer(rejecting)}
+            typeLabel={typeLabel(rejecting)}
             onCancel={() => setRejecting(null)}
             onDone={() => {
               setRejecting(null);
@@ -212,7 +213,7 @@ function Payments() {
 
 // Reject a pending payment, with the reason (required — whoever recorded it
 // is told why). Confirmed first.
-function RejectForm({ payment, customer, onCancel, onDone }) {
+function RejectForm({ payment, customer, typeLabel, onCancel, onDone }) {
   const [remark, setRemark] = useState("");
   const save = useSubmit();
   const [confirm, confirmDialog] = useConfirm();
@@ -220,7 +221,7 @@ function RejectForm({ payment, customer, onCancel, onDone }) {
   async function handleSubmit(e) {
     e.preventDefault();
     const ok = await confirm({
-      title: `Reject ${formatAmount(payment.amount)} from ${customer}?`,
+      title: `Reject the ${typeLabel.toLowerCase()} from ${customer}?`,
       message: `It won't count toward anything${payment.on_received_label ? " and the lead is not booked" : ""}. ${payment.created_by_name || "Whoever recorded it"} is told why. This can't be undone — a correct payment has to be recorded again.`,
       confirmLabel: "Reject",
     });
@@ -232,7 +233,7 @@ function RejectForm({ payment, customer, onCancel, onDone }) {
   return (
     <form onSubmit={handleSubmit} noValidate className="wf-subform">
       <div className="wf-field">
-        <label htmlFor="payment-reject-remark">{`Reason for rejecting ${formatAmount(payment.amount)} from ${customer}`}</label>
+        <label htmlFor="payment-reject-remark">{`Reason for rejecting the ${typeLabel.toLowerCase()} from ${customer}`}</label>
         <textarea
           id="payment-reject-remark"
           className="wf-textarea"

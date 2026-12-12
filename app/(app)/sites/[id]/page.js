@@ -287,7 +287,7 @@ function Site() {
                 {lead.tentative_area ? `${Number(lead.tentative_area).toLocaleString("en-IN")} sq.ft` : "—"}
               </Detail>
               <Detail label="Tentative Quotation">{lead.tentative_quotation_amount ? formatAmount(lead.tentative_quotation_amount) : "—"}</Detail>
-              <Detail label="Token Received">{formatAmount(s.token_paid)}</Detail>
+              <Detail label="Token">{s.token_paid > 0 ? "Received" : "Not received yet"}</Detail>
             </DetailGroup>
           </Box>
         </>

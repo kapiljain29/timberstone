@@ -4,8 +4,11 @@
 // Payments → View) — on the lead page, the site page and the Orders screen.
 // Once the client approved the Final Quotation it shows the quotation's
 // lines and the order parts placed from them (components/OrderParts.js —
-// samples, Place Order) and the lead's payment plan (all amounts from the
-// API):
+// samples, Place Order) and the lead's payment plan (from the API). No
+// payment amounts are shown here — the client's accounts software holds
+// them: the schedule shows each instalment's share and status only, the
+// payments list has no Amount, and Record Payment doesn't suggest a
+// balance (the amount is still entered, for the plan's rules):
 //   1. Advance — advance_pct of the total before GST, the booking token
 //      included → then the first order part can be placed;
 //   2. Before dispatch — dispatch_pct more plus all the GST → the parts
@@ -25,7 +28,7 @@ import { useEffect, useState } from "react";
 import { Alert, Badge, Box, DataTable, Detail, DetailGroup, FieldError, LoadError, ProgressBar } from "@/components/ui";
 import OrderParts from "@/components/OrderParts";
 import PaymentStatusBadge from "@/components/PaymentStatusBadge";
-import { formatAmount, formatDate, formatDateTime, todayDate } from "@/lib/format";
+import { formatDate, formatDateTime, todayDate } from "@/lib/format";
 import { ORDER_API, ORDER_PAYMENT_TYPE, ORDER_STAGE, orderBody, orderStageTone, useOrderMaster } from "@/lib/orders";
 import { QUOTATION_TYPES } from "@/lib/quotation";
 import { PAYMENT_STATUS } from "@/lib/payments";
@@ -57,7 +60,6 @@ export default function OrderPayments({ leadId, quotationId = null, refreshKey =
   const stageLabel = plan ? optionLabel(master?.order_stages, plan.stage) || plan.stage : null;
   // Recorded but not yet confirmed by Accounts — not in the plan yet.
   const pending = (s?.payments || []).filter((p) => p.payment_status === PAYMENT_STATUS.PENDING);
-  const pendingTotal = pending.reduce((sum, p) => sum + p.amount, 0);
 
   const isAddon = s?.quotation?.quotation_type === QUOTATION_TYPES.addon.value;
   const quotationLabel = isAddon ? QUOTATION_TYPES.addon.label : QUOTATION_TYPES.final.label;
@@ -79,7 +81,7 @@ export default function OrderPayments({ leadId, quotationId = null, refreshKey =
           <StageNote plan={plan} orders={s.orders} canCreate={can("orders.add")} isAddon={isAddon} />
           {pending.length > 0 && (
             <Alert tone="info">
-              {`${formatAmount(pendingTotal)} recorded (${pending.length} ${pending.length === 1 ? "payment" : "payments"}) is waiting for Accounts to confirm it is received — it counts toward the plan once confirmed. `}
+              {`${pending.length} recorded ${pending.length === 1 ? "payment is" : "payments are"} waiting for Accounts to confirm ${pending.length === 1 ? "it is" : "they are"} received — ${pending.length === 1 ? "it counts" : "they count"} toward the plan once confirmed. `}
               {can("payments.view") && (
                 <Link href="/payments" className="wf-link-btn">
                   Open Payments →
@@ -99,11 +101,6 @@ export default function OrderPayments({ leadId, quotationId = null, refreshKey =
               )}
             </Detail>
             <Detail label="Approved">{formatDateTime(s.quotation.approved_at)}</Detail>
-            <Detail label="Total (before GST)">{formatAmount(plan.order_amount)}</Detail>
-            <Detail label="GST">{formatAmount(plan.gst_amount)}</Detail>
-            <Detail label="Grand Total">
-              <strong>{formatAmount(plan.grand_total)}</strong>
-            </Detail>
           </DetailGroup>
 
           <OrderParts leadId={leadId} quotationId={isAddon ? s.quotation.id : null} summary={s} onChanged={changed} />
@@ -140,11 +137,10 @@ export default function OrderPayments({ leadId, quotationId = null, refreshKey =
         <div className="wf-field">
           <label>Payments ({s.payments.length})</label>
           <DataTable
-            columns={["Received On", "For", "Amount", "Reference No.", "Recorded By", "Status"]}
+            columns={["Received On", "For", "Reference No.", "Recorded By", "Status"]}
             rows={s.payments.map((p) => [
               formatDate(p.paid_on),
               optionLabel(master?.payment_types, p.payment_type) || p.payment_type,
-              <strong key="a">{formatAmount(p.amount)}</strong>,
               p.reference_no || "—",
               p.created_by_name || "—",
               <PaymentStatusBadge key="st" payment={p} />,
@@ -163,11 +159,10 @@ function AddonOrders({ orders }) {
     <div className="wf-field">
       <label>{`Add-on Orders (${orders.length})`}</label>
       <DataTable
-        columns={["Add-on Quotation", "Approved", "Grand Total", "Order Parts", "Stage", ""]}
+        columns={["Add-on Quotation", "Approved", "Order Parts", "Stage", ""]}
         rows={orders.map((o) => [
           <strong key="q">{o.quotation_no}</strong>,
           formatDate(o.approved_at),
-          formatAmount(o.grand_total),
           o.order_count || "—",
           <Badge key="s" tone={orderStageTone(o.stage)}>
             {o.stage_label}
@@ -190,11 +185,10 @@ const INSTALLMENTS = {
   remaining: { title: "Remaining", when: "During and after the work" },
 };
 
-// The payment plan as a schedule: each instalment's own amount, what is
-// received against it (payments fill them in order), the balance and its
-// status; plus the overall progress.
+// The payment plan as a schedule: each instalment, its share and its status
+// (payments fill them in order) — no amounts; plus how many are received.
 function PaymentSchedule({ plan }) {
-  const percent = plan.grand_total ? Math.min(Math.round((plan.paid / plan.grand_total) * 100), 100) : 0;
+  const done = plan.installments.filter((i) => i.balance <= 0).length;
   // The first instalment not fully paid is the one due now.
   const dueIndex = plan.installments.findIndex((i) => i.balance > 0);
   const status = (inst, index) => {
@@ -209,26 +203,16 @@ function PaymentSchedule({ plan }) {
       <label>Payment Schedule</label>
       <div className="wf-pay-progress">
         <span>
-          <strong>{formatAmount(plan.paid)}</strong> received of {formatAmount(plan.grand_total)} · <strong>{formatAmount(plan.balance)}</strong> balance
+          <strong>{done}</strong> of {plan.installments.length} instalments received
         </span>
-        <span>{percent}%</span>
       </div>
-      <ProgressBar percent={percent} />
+      <ProgressBar percent={plan.installments.length ? Math.round((done / plan.installments.length) * 100) : 0} />
       <DataTable
-        columns={["Instalment", "When", "Amount", "Received", "Balance", "Status"]}
-        align={[null, null, "right", "right", "right", null]}
+        columns={["Instalment", "When", "Status"]}
         rows={plan.installments.map((inst, index) => [
-          <div key="t">
-            <strong>{`${INSTALLMENTS[inst.key]?.title || inst.key} — ${inst.percent}%${inst.gst ? " + GST" : ""}`}</strong>
-            <div className="wf-sub">
-              {inst.gst ? `${formatAmount(inst.amount - inst.gst)} + GST ${formatAmount(inst.gst)}` : `${inst.percent}% of ${formatAmount(plan.order_amount)}`}
-            </div>
-          </div>,
+          <strong key="t">{`${INSTALLMENTS[inst.key]?.title || inst.key} — ${inst.percent}%${inst.gst ? " + GST" : ""}`}</strong>,
           // An add-on's advance is optional (the site is ongoing) and has no token in it.
           !plan.advance_required && inst.key === "advance" ? "Optional — the order doesn't wait for it" : INSTALLMENTS[inst.key]?.when || "—",
-          formatAmount(inst.amount),
-          inst.received ? formatAmount(inst.received) : "—",
-          inst.balance ? <strong key="b">{formatAmount(inst.balance)}</strong> : "—",
           <span key="s">{status(inst, index)}</span>,
         ])}
       />
@@ -244,7 +228,7 @@ function StageNote({ plan, orders, canCreate, isAddon }) {
   const delivered = orders.reduce((sum, o) => sum + o.delivered_count, 0);
   if (plan.stage === ORDER_STAGE.AWAITING_ADVANCE) {
     return (
-      <Alert tone="info">{`Collect ${formatAmount(plan.advance_remaining)} more to complete the advance (${plan.advance_pct}% of the total before GST${isAddon ? "" : ", token included"}). Then the order can be placed.`}</Alert>
+      <Alert tone="info">{`Collect the advance (${plan.advance_pct}% of the total before GST${isAddon ? "" : ", token included"}). Once Accounts confirms it, the order can be placed.`}</Alert>
     );
   }
   if (plan.stage === ORDER_STAGE.READY_FOR_ORDER && !plan.advance_required) {
@@ -265,7 +249,7 @@ function StageNote({ plan, orders, canCreate, isAddon }) {
   }
   if (plan.stage === ORDER_STAGE.AWAITING_DISPATCH_PAYMENT) {
     return (
-      <Alert tone="info">{`${parts} placed. Collect ${formatAmount(plan.dispatch_remaining)} more (${plan.dispatch_pct}% + GST) before the material is dispatched.${toOrder}`}</Alert>
+      <Alert tone="info">{`${parts} placed. Collect the payment before dispatch (${plan.dispatch_pct}% + GST) before the material is dispatched.${toOrder}`}</Alert>
     );
   }
   if (plan.stage === ORDER_STAGE.READY_TO_DISPATCH) {
@@ -293,16 +277,14 @@ function StageNote({ plan, orders, canCreate, isAddon }) {
 // Records one customer payment toward the order.
 function PaymentForm({ target, master, plan, hasOrder, onCancel, onSaved }) {
   const save = useSubmit();
-  // The instalment due next (an older order's "remaining" part is paid as
-  // progress); its balance is the suggested amount.
+  // The instalment due next is pre-selected (an older order's "remaining"
+  // part is paid as progress); no amount is suggested — balances aren't shown.
   const recordable = Object.values(ORDER_PAYMENT_TYPE);
-  const balanceOf = (type) => plan.installments.find((i) => i.key === type)?.balance || 0;
   const next = plan.installments.find((i) => i.balance > 0);
   const firstType = next && recordable.includes(next.key) ? next.key : hasOrder ? ORDER_PAYMENT_TYPE.PROGRESS : ORDER_PAYMENT_TYPE.ADVANCE;
-  const firstAmount = next ? next.balance : 0;
   const [form, setForm] = useState({
     payment_type: firstType,
-    amount: firstAmount > 0 ? String(firstAmount) : "",
+    amount: "",
     paid_on: todayDate(),
     reference_no: "",
     remark: "",
@@ -337,11 +319,7 @@ function PaymentForm({ target, master, plan, hasOrder, onCancel, onSaved }) {
             className="wf-select"
             required
             value={form.payment_type}
-            onChange={(e) => {
-              // Suggest the picked instalment's balance.
-              const balance = balanceOf(e.target.value);
-              setForm((f) => ({ ...f, payment_type: e.target.value, amount: balance > 0 ? String(balance) : f.amount }));
-            }}
+            onChange={(e) => set("payment_type", e.target.value)}
             disabled={save.submitting}
           >
             {types.map((t) => (

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Box, BranchFilter, DataTable, LoadError, StatCard, leadStatusTone } from "@/components/ui";
-import { formatAmount, formatDate, formatDateTime, measurementLabel, startOfTodayIso } from "@/lib/format";
+import { formatDate, formatDateTime, measurementLabel, startOfTodayIso } from "@/lib/format";
 import { handoverStageTone, sqft } from "@/lib/handover";
 import OrderStatus from "@/components/OrderStatus";
 import { useBellNotifications } from "@/lib/notifications";
+import { ORDER_STAGE } from "@/lib/orders";
 import { useCan } from "@/lib/roles";
 import { DASHBOARD_API, designStatusTone, useBranchTabs } from "@/lib/team";
 import { useApiData } from "@/lib/useApi";
@@ -88,8 +89,12 @@ export default function DashboardPage() {
                 <>
                   <StatCard value={orders.ready_for_order} label="Ready for order" color="var(--amber-text)" href="/orders" />
                   <StatCard value={orders.to_dispatch} label="To dispatch" color="var(--amber-text)" href="/orders" />
-                  <StatCard value={formatAmount(orders.due_total)} label="Payments due" href="/orders" />
-                  <StatCard value={formatAmount(orders.received_today)} label="Received today" color="var(--green-text)" />
+                  {/* No payment amounts on the dashboard — orders waiting for a payment, by count. */}
+                  <StatCard
+                    value={orders.by_stage.filter((st) => [ORDER_STAGE.AWAITING_ADVANCE, ORDER_STAGE.AWAITING_DISPATCH_PAYMENT].includes(st.value)).reduce((sum, st) => sum + st.count, 0)}
+                    label="Waiting for a payment"
+                    href="/orders"
+                  />
                 </>
               )}
             </div>
@@ -206,15 +211,13 @@ export default function DashboardPage() {
               }
             >
               <DataTable
-                columns={["Customer", "Order", "Stage", "Grand Total", "Due", ""]}
+                columns={["Customer", "Order", "Stage", ""]}
                 emptyLabel="Nothing to order or dispatch right now."
                 busy={summary.stale}
                 rows={orders.needs_action.map((o) => [
                   <strong key="c">{o.customer_name}</strong>,
                   o.order_no ? `${o.order_no}${o.order_count > 1 ? ` +${o.order_count - 1}` : ""}` : "Not placed yet",
                   <OrderStatus key="s" status={{ stage: o.stage, stage_label: o.stage_label }} />,
-                  formatAmount(o.grand_total),
-                  formatAmount(o.due),
                   <Link key="o" href={`/orders/${o.lead_id}`} className="wf-link-btn">
                     Open →
                   </Link>,

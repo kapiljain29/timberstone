@@ -12,7 +12,7 @@ import { Alert, Box, DataTable, FieldError, LoadError } from "@/components/ui";
 import FileDropBox from "@/components/FileDropBox";
 import PaymentStatusBadge from "@/components/PaymentStatusBadge";
 import { getSession } from "@/lib/api";
-import { formatAmount, formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { PAYMENT_STATUS } from "@/lib/payments";
 import { SUPER_ADMIN_SLUG } from "@/lib/roles";
 import { ALL_BRANCHES, APPROVAL_STATUS, LEAD_API } from "@/lib/team";
@@ -46,7 +46,7 @@ export default function LeadBooking({ booking }) {
     <Box title="Token & Booking">
       {waiting && (
         <Alert tone="info">
-          Waiting for Accounts to confirm the {formatAmount(waiting.amount)} token recorded by {waiting.created_by_name || "—"} on {formatDateTime(waiting.created_at)} —
+          Waiting for Accounts to confirm the token recorded by {waiting.created_by_name || "—"} on {formatDateTime(waiting.created_at)} —
           the lead becomes Booked once it is marked received.
         </Alert>
       )}
@@ -73,8 +73,8 @@ export default function LeadBooking({ booking }) {
       <div className="wf-field">
         <label>Token Received</label>
         <div>
-          <strong>{formatAmount(data.token_paid)}</strong>
-          {data.token_min_amount ? ` · minimum to book ${formatAmount(data.token_min_amount)}` : ""}
+          {/* No amounts (the accounts software holds them) — whether the token is in. */}
+          <strong>{tokenState(data)}</strong>
           <div className="wf-sub">Only payments Accounts has marked received count.</div>
         </div>
       </div>
@@ -83,10 +83,9 @@ export default function LeadBooking({ booking }) {
         <div className="wf-field">
           <label>Payments</label>
           <DataTable
-            columns={["Received On", "Amount", "Reference No.", "Recorded By", "Status", "Receipt"]}
+            columns={["Received On", "Reference No.", "Recorded By", "Status", "Receipt"]}
             rows={data.payments.map((p) => [
               formatDate(p.paid_on),
-              <strong key="a">{formatAmount(p.amount)}</strong>,
               p.reference_no || "—",
               p.created_by_name || "—",
               <PaymentStatusBadge key="st" payment={p} />,
@@ -138,7 +137,7 @@ function ReceiptForm({ payment, onCancel, onDone }) {
     <form onSubmit={handleUpload} noValidate className="wf-field">
       <FileDropBox
         id={`receipt-${payment.id}`}
-        label={`Receipt for ${formatAmount(payment.amount)} received on ${formatDate(payment.paid_on)} — ${RECEIPT_EXTENSIONS.join(", ")}`}
+        label={`Receipt for the payment received on ${formatDate(payment.paid_on)} — ${RECEIPT_EXTENSIONS.join(", ")}`}
         extensions={RECEIPT_EXTENSIONS}
         multiple={false}
         files={files}
@@ -156,4 +155,11 @@ function ReceiptForm({ payment, onCancel, onDone }) {
       </div>
     </form>
   );
+}
+
+// The token's state without its amount: received (at least the minimum to
+// book), part received, or not yet.
+function tokenState({ token_paid: paid, token_min_amount: min }) {
+  if (paid > 0 && (!min || paid >= min)) return "Received";
+  return paid > 0 ? "Part received — less than the minimum to book" : "Not received yet";
 }
