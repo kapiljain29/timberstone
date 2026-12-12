@@ -25,9 +25,11 @@ export default function MobileMeasurementPage() {
   const [confirm, confirmDialog] = useConfirm();
   const [photos, setPhotos] = useState([]);
   const [formImages, setFormImages] = useState([]);
+  // Optional: the site inspection checklist (PDF or photos of the sheet).
+  const [checklist, setChecklist] = useState([]);
   const [remark, setRemark] = useState("");
   const s = site.data;
-  const dirty = photos.length > 0 || formImages.length > 0 || remark.trim() !== "";
+  const dirty = photos.length > 0 || formImages.length > 0 || checklist.length > 0 || remark.trim() !== "";
   const backHref = `/m/sites/${id}`;
 
   // Leaving with photos picked loses them — ask first.
@@ -65,10 +67,12 @@ export default function MobileMeasurementPage() {
     if (remark.trim()) body.append("remark", remark.trim());
     photos.forEach((file) => body.append(MEASUREMENT_FIELDS.sitePhotos, file));
     formImages.forEach((file) => body.append(MEASUREMENT_FIELDS.measurementForm, file));
+    checklist.forEach((file) => body.append(MEASUREMENT_FIELDS.inspectionChecklist, file));
     const saved = await form.upload(SUPERVISOR_SITE_API.submitMeasurement, body, { branchId: ALL_BRANCHES });
     if (saved) {
       setPhotos([]);
       setFormImages([]);
+      setChecklist([]);
       setRemark("");
       site.reload();
     }
@@ -125,6 +129,16 @@ export default function MobileMeasurementPage() {
             required
             disabled={form.submitting}
             error={form.fieldErrors[MEASUREMENT_FIELDS.sitePhotos]}
+          />
+          <MPhotoPicker
+            id="inspection-checklist"
+            label="Site Inspection Checklist (optional)"
+            hint="The filled-in checklist — a PDF, or a photo of each page."
+            files={checklist}
+            onChange={setChecklist}
+            allowPdf
+            disabled={form.submitting}
+            error={form.fieldErrors[MEASUREMENT_FIELDS.inspectionChecklist]}
           />
           <div className="wf-field">
             <label htmlFor="measurement-remark">Note for Sales</label>
@@ -187,6 +201,12 @@ function MeasurementVersion({ measurement: m }) {
         <label>Site Photos ({m.site_photos.length})</label>
         <ImageGallery images={m.site_photos} caption={`Site photos — v${m.version}`} />
       </div>
+      {m.inspection_checklist?.length > 0 && (
+        <div className="wf-field">
+          <label>Site Inspection Checklist ({m.inspection_checklist.length})</label>
+          <ImageGallery images={m.inspection_checklist} caption={`Site inspection checklist — v${m.version}`} />
+        </div>
+      )}
     </Box>
   );
 }

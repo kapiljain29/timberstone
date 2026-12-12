@@ -219,6 +219,15 @@ function ChallanView({ challan: c, master }) {
             <label>Material on Site</label>
             <ImageGallery images={c.material_photos} caption={`Material on site — ${c.challan_no}`} emptyLabel="No photos." />
           </div>
+          {/* Optional — a PDF opens in a new tab, photos in the viewer. */}
+          <div className="wf-field">
+            <label>Material Delivery Checklist</label>
+            <ImageGallery
+              images={c.delivery_checklist || []}
+              caption={`Material delivery checklist — ${c.challan_no}`}
+              emptyLabel="Not uploaded."
+            />
+          </div>
         </div>
       )}
     </div>

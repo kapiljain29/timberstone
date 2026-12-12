@@ -8,7 +8,8 @@
 //   <ImageGallery images={site_photos} caption="Site photos" />
 //
 // `caption` / `description` label every photo in the viewer (default: the
-// file name). To browse several galleries as one set (e.g. every photo of
+// file name). Files that aren't images (e.g. a PDF checklist) show as file
+// tiles that open in a new tab — pass `mime_type` when known. To browse several galleries as one set (e.g. every photo of
 // a DSR), keep one useImageViewer() in the parent and pass `onOpen`.
 
 import dynamic from "next/dynamic";
@@ -41,19 +42,35 @@ export function useImageViewer() {
   return { open, viewer };
 }
 
+// An image (shown in the viewer), or another file such as a PDF (opened
+// in a new tab) — by its mime type, else its name.
+export function isImageFile(file) {
+  if (file.mime_type) return file.mime_type.startsWith("image/");
+  return !/\.pdf$/i.test(file.original_name || file.url || "");
+}
+
 export default function ImageGallery({ images, emptyLabel = "No images.", caption, description, onOpen }) {
   const own = useImageViewer();
   if (!images?.length) return <div className="wf-empty">{emptyLabel}</div>;
 
-  const show = (index) => (onOpen ? onOpen(index) : own.open(toSlides(images, { title: caption, description }), index));
+  // The viewer only takes the images; `onOpen` / indexes count images only.
+  const photos = images.filter(isImageFile);
+  const others = images.filter((f) => !isImageFile(f));
+  const show = (index) => (onOpen ? onOpen(index) : own.open(toSlides(photos, { title: caption, description }), index));
 
   return (
     <div className="wf-gallery">
-      {images.map((img, i) => (
+      {photos.map((img, i) => (
         <button key={img.id} type="button" onClick={() => show(i)} title={img.original_name} aria-label={`View ${img.original_name}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- uploaded file on the API server */}
           <img src={img.url} alt={img.original_name} loading="lazy" />
         </button>
+      ))}
+      {others.map((f) => (
+        <a key={f.id} href={f.url} target="_blank" rel="noopener noreferrer" className="wf-gallery-file" title={f.original_name}>
+          <span className="wf-gallery-file-ext">{(f.original_name || "").split(".").pop().toUpperCase() || "FILE"}</span>
+          <span className="wf-gallery-file-name">{f.original_name}</span>
+        </a>
       ))}
       {own.viewer}
     </div>

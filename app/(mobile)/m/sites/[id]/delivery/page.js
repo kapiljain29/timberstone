@@ -90,6 +90,12 @@ export default function MobileDeliveryPage() {
               <ImageGallery images={c.material_photos} caption={`Material on site — ${c.challan_no}`} />
             </div>
           )}
+          {c.delivery_checklist?.length > 0 && (
+            <div>
+              <span className="wf-mlabel">Material delivery checklist</span>
+              <ImageGallery images={c.delivery_checklist} caption={`Material delivery checklist — ${c.challan_no}`} />
+            </div>
+          )}
         </MCard>
       ))}
     </div>
@@ -102,6 +108,8 @@ function ConfirmDelivery({ challan: c, onConfirmed }) {
   const [confirm, confirmDialog] = useConfirm();
   const [signed, setSigned] = useState([]);
   const [material, setMaterial] = useState([]);
+  // Optional: the material delivery checklist (PDF or photos of the sheet).
+  const [checklist, setChecklist] = useState([]);
   const [remark, setRemark] = useState("");
   // What arrived on each line — starts at what was sent.
   const [received, setReceived] = useState(() => Object.fromEntries(c.items.map((i) => [i.id, String(i.quantity)])));
@@ -132,6 +140,7 @@ function ConfirmDelivery({ challan: c, onConfirmed }) {
     if (remark.trim()) body.append("remark", remark.trim());
     signed.forEach((file) => body.append(CHALLAN_PHOTO_FIELDS.signedChallan, file));
     material.forEach((file) => body.append(CHALLAN_PHOTO_FIELDS.materialPhotos, file));
+    checklist.forEach((file) => body.append(CHALLAN_PHOTO_FIELDS.deliveryChecklist, file));
     if (await save.upload(SUPERVISOR_SITE_API.confirmDelivery, body, { branchId: ALL_BRANCHES })) onConfirmed();
   }
 
@@ -195,6 +204,16 @@ function ConfirmDelivery({ challan: c, onConfirmed }) {
           onChange={setMaterial}
           disabled={save.submitting}
           error={save.fieldErrors[CHALLAN_PHOTO_FIELDS.materialPhotos]}
+        />
+        <MPhotoPicker
+          id={`checklist-${c.id}`}
+          label="Material Delivery Checklist (optional)"
+          hint="The filled-in checklist — a PDF, or a photo of each page."
+          files={checklist}
+          onChange={setChecklist}
+          allowPdf
+          disabled={save.submitting}
+          error={save.fieldErrors[CHALLAN_PHOTO_FIELDS.deliveryChecklist]}
         />
         <div className="wf-field">
           <label htmlFor={`remark-${c.id}`}>{shortLines.length ? "What's missing or damaged?" : "Note (optional)"}</label>

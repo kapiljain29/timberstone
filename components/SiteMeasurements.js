@@ -3,7 +3,8 @@
 // A site's Measurement step on the panel (POST /api/admin/sites/measurements),
 // shown on the site page and on its lead's page, where Sales makes the
 // Final Quotation from it. The site's supervisors upload it from the
-// Supervisor app: photos of the site and the filled-in measurement form.
+// Supervisor app: photos of the site, the filled-in measurement form and,
+// optionally, the site inspection checklist (PDF or photos).
 // Every submission is a version — the latest is shown, earlier ones can
 // be picked. Read-only here.
 
@@ -67,6 +68,15 @@ export default function SiteMeasurements({ siteId }) {
           <div className="wf-field">
             <label>Site Photos ({shown.site_photos.length})</label>
             <ImageGallery images={shown.site_photos} caption={`Site photos — v${shown.version}`} />
+          </div>
+          {/* Optional — a PDF opens in a new tab, photos in the viewer. */}
+          <div className="wf-field">
+            <label>Site Inspection Checklist ({shown.inspection_checklist?.length || 0})</label>
+            <ImageGallery
+              images={shown.inspection_checklist || []}
+              caption={`Site inspection checklist — v${shown.version}`}
+              emptyLabel="Not uploaded with this version."
+            />
           </div>
         </>
       )}

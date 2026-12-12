@@ -4896,3 +4896,52 @@ a.wf-mnext.done .wf-mnext-go {
     align-items: flex-start;
   }
 }
+
+/* A non-image file in ImageGallery (e.g. a PDF checklist) — opens in a new tab. */
+.wf-gallery-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  aspect-ratio: 1;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel-2);
+  color: var(--ink);
+  text-decoration: none;
+  text-align: center;
+}
+.wf-gallery-file:hover {
+  border-color: var(--brand-light);
+}
+.wf-gallery-file-ext,
+.wf-mphoto-file strong {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--red-050);
+  color: var(--red-text);
+  font-size: 12px;
+  font-weight: 800;
+}
+.wf-gallery-file-name,
+.wf-mphoto-file span {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+/* A picked PDF in MPhotoPicker. */
+.wf-mphoto-file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  aspect-ratio: 1;
+  padding: 6px;
+  background: var(--panel-2);
+}
