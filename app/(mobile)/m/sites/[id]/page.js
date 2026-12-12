@@ -11,11 +11,12 @@ import { formatPhone } from "@/lib/phone";
 import { CHALLAN_STATUS } from "@/lib/challans";
 import { useSupervisorSite } from "@/lib/team";
 import { WORK_PROGRESS_STATUS, workProgressHref } from "@/lib/workProgress";
+import { HANDOVER_STAGE, handoverHref, handoverOpen } from "@/lib/handover";
 
 // One of the supervisor's sites (POST /api/mobile/sites/details): customer,
 // address, the steps they handle (Measurement, Material Delivery, Extra
-// Material, Add-on Work, Daily Site Report, 50% Work Completed — shown as pending for
-// approval while the Operation Head decides) and the site's DSRs by date
+// Material, Add-on Work, Daily Site Report, 50% Work Completed, Handover —
+// both shown as pending for approval while the Operation Head decides) and the site's DSRs by date
 // (tap one for its details). The other steps come back here as each is
 // built on the API.
 export default function MobileSiteDetailPage() {
@@ -54,6 +55,11 @@ export default function MobileSiteDetailPage() {
   // 50% work completed: the latest report (pending / approved / rejected) or none.
   const progress = s.work_progress.latest;
   const progressStatus = progress ? progress.request_status : null;
+  // Handover: the latest one (its stage — with the Operation Head, with the
+  // client, handed over, rejected) or none.
+  const handover = s.handover.latest;
+  const handoverStage = handover ? handover.stage : null;
+  const handedOver = handoverStage === HANDOVER_STAGE.HANDED_OVER;
 
   return (
     <div>
@@ -85,7 +91,23 @@ export default function MobileSiteDetailPage() {
         </Link>
       )}
 
-      {latest && toConfirm.length > 0 ? (
+      {handoverOpen(handoverStage) && (
+        <Link href={handoverHref(s.id)} className="wf-mrow-note pending wf-mprogress-note">
+          {`Handover — ${handover.stage_label.toLowerCase()} (sent ${formatDate(handover.requested_at)})`}
+        </Link>
+      )}
+
+      {handedOver ? (
+        <Link href={handoverHref(s.id)} className="wf-mnext done">
+          <span className="wf-mnext-label">
+            Site handed over
+            <strong>{formatDate(handover.handover_date)}</strong>
+          </span>
+          <span className="wf-mnext-go">
+            <MIcon name="chevron" size={18} />
+          </span>
+        </Link>
+      ) : latest && toConfirm.length > 0 ? (
         <Link href={`/m/sites/${s.id}/delivery`} className="wf-mnext">
           <span className="wf-mnext-label">
             Up next · Your task
@@ -251,8 +273,36 @@ export default function MobileSiteDetailPage() {
             <MIcon name="chevron" size={16} />
           </span>
         </Link>
+        <Link
+          href={handoverHref(s.id)}
+          className={`wf-mtimeline-row ${
+            handedOver ? "done" : s.handover.can_request || handoverOpen(handoverStage) ? "current" : "locked"
+          }`}
+        >
+          <span className="wf-mtimeline-dot">
+            <MIcon name={handedOver ? "check" : "checklist"} size={14} />
+          </span>
+          <span className="wf-mtimeline-body">
+            <span className="wf-mtimeline-title">Handover</span>
+            <span className="wf-mtimeline-meta">
+              {handoverOpen(handoverStage) ? (
+                <span className="wf-mtag">{handover.stage_label}</span>
+              ) : handedOver ? (
+                `Handed over · ${formatDate(handover.handover_date)}`
+              ) : handover ? (
+                `${handover.stage_label} — correct it and send again`
+              ) : s.handover.can_request ? (
+                "Final measurements + signed letter"
+              ) : (
+                s.handover.blocked_reason
+              )}
+            </span>
+          </span>
+          <span className="wf-mtimeline-chev">
+            <MIcon name="chevron" size={16} />
+          </span>
+        </Link>
       </div>
-      <p className="wf-msub">The other steps will appear here as they go live.</p>
 
       {dsrList.length > 0 && (
         <>

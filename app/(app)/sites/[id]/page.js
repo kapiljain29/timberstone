@@ -11,6 +11,7 @@ import SiteContractors from "@/components/SiteContractors";
 import SiteAddons, { useSiteAddons } from "@/components/SiteAddons";
 import SiteDsrs from "@/components/SiteDsrs";
 import SiteWorkProgress from "@/components/SiteWorkProgress";
+import SiteHandover from "@/components/SiteHandover";
 import FinalQuotationStep, { finalQuotationNextStep } from "@/components/FinalQuotationStep";
 import OrderPayments from "@/components/OrderPayments";
 import OrderChallans from "@/components/OrderChallans";
@@ -245,6 +246,8 @@ function Site() {
 
       {/* 50% work completed: pending for approval (everyone), approved / rejected. */}
       <SiteWorkProgress progress={s.work_progress} onDecided={site.reload} />
+      {/* Handover: final measurements + signed letter — pending (Operation Head decides), handed over / rejected. */}
+      <SiteHandover handover={s.handover} onDecided={site.reload} />
 
       <TabBar tabs={tabs} value={tab} onChange={openTab} label="Site sections" />
 

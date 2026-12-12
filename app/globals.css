@@ -4981,3 +4981,79 @@ a.wf-mnext.done .wf-mnext-go {
   font-size: 12.5px;
   color: var(--ink-soft);
 }
+
+/* Handover banner (panel site page): the sheet and signed letter side by
+   side; once decided, the final measurements fold under a summary. */
+.wf-handover-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px 24px;
+}
+.wf-handover-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wf-handover-details > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.wf-handover-details[open] > summary {
+  margin-bottom: 10px;
+}
+
+/* Supervisor app Handover: the final measurement lines (card + form). */
+.wf-mhandover-lines {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wf-mhandover-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.wf-mhandover-lines li > span,
+.wf-mhandover-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.wf-mhandover-lines span span,
+.wf-mhandover-item span {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+.wf-mhandover-qty {
+  text-align: right;
+  white-space: nowrap;
+}
+.wf-mhandover-total {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.wf-mhandover-form {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wf-mhandover-form > li {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}

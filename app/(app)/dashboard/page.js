@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Box, BranchFilter, DataTable, LoadError, StatCard, leadStatusTone } from "@/components/ui";
-import { formatAmount, formatDateTime, measurementLabel, startOfTodayIso } from "@/lib/format";
+import { formatAmount, formatDate, formatDateTime, measurementLabel, startOfTodayIso } from "@/lib/format";
+import { handoverStageTone, sqft } from "@/lib/handover";
 import OrderStatus from "@/components/OrderStatus";
 import { useBellNotifications } from "@/lib/notifications";
 import { useCan } from "@/lib/roles";
@@ -78,6 +79,9 @@ export default function DashboardPage() {
                   <StatCard value={sites.total} label="Sites" href="/sites" />
                   <StatCard value={sites.to_measure} label="Sites to measure" color="var(--amber-text)" href="/sites" />
                   <StatCard value={sites.pending_deliveries} label="Deliveries to confirm" color="var(--amber-text)" href="/sites" />
+                  <StatCard value={sites.handover_counts.to_approve} label="Handovers to approve" color="var(--amber-text)" />
+                  <StatCard value={sites.handover_counts.to_send + sites.handover_counts.with_client} label="Handovers with the client" color="var(--amber-text)" />
+                  <StatCard value={sites.handover_counts.handed_over} label="Sites handed over" color="var(--green-text)" />
                 </>
               )}
               {orders && (
@@ -214,6 +218,27 @@ export default function DashboardPage() {
                   <Link key="o" href={`/orders/${o.lead_id}`} className="wf-link-btn">
                     Open →
                   </Link>,
+                ])}
+              />
+            </Box>
+          )}
+
+          {sites && sites.handovers.length > 0 && (
+            <Box title="Handovers Needing Action">
+              <DataTable
+                columns={["Site", "Customer", "Handover Date", "Final / Quoted", "Sent By", "Stage"]}
+                busy={summary.stale}
+                rows={sites.handovers.map((h) => [
+                  <Link key={h.id} href={`/sites/${h.site_id}`} className="wf-link-btn">
+                    {h.site_code} · {h.site_name}
+                  </Link>,
+                  h.customer_name || "—",
+                  formatDate(h.handover_date),
+                  `${sqft(h.final_total)} / ${sqft(h.quoted_total)}`,
+                  h.requested_by_name || "—",
+                  <Badge key="s" tone={handoverStageTone(h.stage)}>
+                    {h.stage_label}
+                  </Badge>,
                 ])}
               />
             </Box>
