@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { MIcon, MSectionTitle } from "@/components/MobileUI";
 import MPushStatus from "@/components/MPushStatus";
+import { useAppSignOut } from "@/components/PhoneShell";
 import { initials } from "@/lib/format";
-import { signOut, useMyBranches, useMyUser } from "@/lib/roles";
+import { useMyBranches, useMyUser } from "@/lib/roles";
 
 // The steps the Supervisor app handles so far (the others come as they are
 // built on the API).
@@ -13,14 +13,9 @@ const APP_STEPS = [{ title: "Measurement — site photos & measurement form", ic
 
 // The signed-in supervisor (from the session) and Sign out.
 export default function MobileProfilePage() {
-  const router = useRouter();
+  const handleSignOut = useAppSignOut();
   const user = useMyUser();
   const { allBranches, branches } = useMyBranches();
-
-  async function handleSignOut() {
-    await signOut();
-    router.replace("/m/login");
-  }
 
   if (!user) return <div className="wf-empty">Loading…</div>;
 
