@@ -17,8 +17,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { MIcon } from "@/components/MobileUI";
+import PushPrompt from "@/components/PushPrompt";
 import { refreshProfile } from "@/lib/api";
 import { useOnboarded } from "@/lib/install";
+import { useBellNotifications } from "@/lib/notifications";
 import { useMyUser } from "@/lib/roles";
 
 const ONBOARDING_ROUTES = ["/m/install", "/m/login"];
@@ -27,7 +29,7 @@ const TABS = [
   { href: "/m", label: "Home", icon: "home" },
   { href: "/m/sites", label: "Sites", icon: "sites" },
   { href: "/m/dsr", label: "DSR", icon: "dsr" },
-  { href: "/m/notifications", label: "Alerts", icon: "bell" },
+  { href: "/m/notifications", label: "Alerts", icon: "bell", badge: "unread" },
   { href: "/m/profile", label: "Profile", icon: "user" },
 ];
 
@@ -39,6 +41,9 @@ export default function PhoneShell({ children }) {
   const bare = ONBOARDING_ROUTES.includes(pathname);
   const blocked = !bare && (onboarded !== true || !user);
   const signedIn = Boolean(user);
+  // Unread notifications for the Alerts tab (checked every minute, chimes on a new one).
+  const bell = useBellNotifications(signedIn);
+  const unread = bell.data?.unread || 0;
 
   useEffect(() => {
     if (bare) return;
@@ -74,7 +79,15 @@ export default function PhoneShell({ children }) {
           </div>
         )}
         <div className={`wf-phone-content${bare ? " bare" : ""}`}>
-          {blocked ? <div className="wf-empty">Loading…</div> : children}
+          {blocked ? (
+            <div className="wf-empty">Loading…</div>
+          ) : (
+            <>
+              {/* Push reaches the phone only once it is turned on here (from a tap). */}
+              {signedIn && <PushPrompt />}
+              {children}
+            </>
+          )}
         </div>
         {!bare && (
           <nav className="wf-phone-tabbar">
@@ -84,7 +97,7 @@ export default function PhoneShell({ children }) {
                 <Link key={tab.href} href={tab.href} className={`wf-phone-tab${active ? " active" : ""}`}>
                   <span className="wf-phone-tab-icon">
                     <MIcon name={tab.icon} size={21} />
-                    {!!tab.badge && <span className="wf-phone-tab-badge">{tab.badge}</span>}
+                    {tab.badge === "unread" && unread > 0 && <span className="wf-phone-tab-badge">{unread > 99 ? "99+" : unread}</span>}
                   </span>
                   <span>{tab.label}</span>
                 </Link>

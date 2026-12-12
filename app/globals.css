@@ -4945,3 +4945,39 @@ a.wf-mnext.done .wf-mnext-go {
   padding: 6px;
   background: var(--panel-2);
 }
+
+/* The notifications banner inside the Supervisor app's narrow frame. */
+.wf-phone-content .wf-push-prompt {
+  flex-wrap: wrap;
+}
+.wf-phone-content .wf-push-prompt-actions {
+  width: 100%;
+  justify-content: flex-end;
+}
+
+/* Supervisor app Alerts (real notifications): each row is a button. */
+.wf-malert-btn {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.wf-malert-btn.unread {
+  background: var(--brand-050);
+}
+.wf-malert-btn.unread .wf-malert-text {
+  font-weight: 700;
+}
+/* The notification's text under its title: at most three lines. */
+.wf-malert-detail {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}

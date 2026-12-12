@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MIcon, MSectionTitle } from "@/components/MobileUI";
+import MPushStatus from "@/components/MPushStatus";
 import { initials } from "@/lib/format";
 import { signOut, useMyBranches, useMyUser } from "@/lib/roles";
 
@@ -33,6 +34,9 @@ export default function MobileProfilePage() {
           {allBranches ? <span>All branches</span> : branches.map((b) => <span key={b.id}>{b.name}</span>)}
         </div>
       </div>
+
+      <MSectionTitle>This phone</MSectionTitle>
+      <MPushStatus />
 
       <MSectionTitle>In this app</MSectionTitle>
       <div className="wf-mlist">
