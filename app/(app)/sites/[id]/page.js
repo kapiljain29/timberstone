@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Alert, Box, Detail, DetailGroup, LoadError, TabBar } from "@/components/ui";
 import SiteSupervisor from "@/components/SiteSupervisor";
+import LeadAssignees from "@/components/LeadAssignees";
 import SiteMeasurements from "@/components/SiteMeasurements";
 import SiteMaterialRequests, { useSiteMaterialRequests } from "@/components/SiteMaterialRequests";
 import SiteContractors from "@/components/SiteContractors";
@@ -275,6 +276,13 @@ function Site() {
           </Box>
 
           <SiteSupervisor site={s} onChanged={site.reload} />
+
+          {/* The lead's sales team — only sent with Leads → View Activity; Remove with Leads → Assign. */}
+          {s.sales && (
+            <Box title={`Sales Team (${s.sales.length})`}>
+              <LeadAssignees leadId={s.lead_id} assignees={s.sales} emptyLabel="No one from sales is assigned to this lead." onRemoved={site.reload} />
+            </Box>
+          )}
 
           <Box title="Customer & Booking">
             <DetailGroup>

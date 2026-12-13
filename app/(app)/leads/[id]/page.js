@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Badge, Box, Detail, DetailGroup, FieldError, FutureDateTimeField, LoadError, leadStatusTone } from "@/components/ui";
 import { useConfirm } from "@/components/ConfirmDialog";
 import LeadAssignForm from "@/components/LeadAssignForm";
+import LeadAssignees from "@/components/LeadAssignees";
 import LeadDesign from "@/components/LeadDesign";
 import LeadBooking from "@/components/LeadBooking";
 import LeadSite from "@/components/LeadSite";
@@ -23,6 +24,7 @@ import {
   ALL_BRANCHES,
   CALL_QUEUE_API,
   LEAD_API,
+  LEAD_ASSIGNMENT_ACTION,
   callStatusLabel,
   callStatusTone,
   optionLabel,
@@ -250,16 +252,26 @@ export default function LeadDetailPage() {
       {activity && (
         <>
           <Box title={`Assigned To (${l.assignees.length})`}>
-            <p className="wf-sub">
-              {l.assignees.map((a) => a.name).join(", ") || "Nobody yet — this lead is in its branch lead manager's queue."}
-            </p>
+            <LeadAssignees
+              leadId={l.id}
+              assignees={l.assignees}
+              emptyLabel="Nobody yet — this lead is in its branch lead manager's queue."
+              onRemoved={() => {
+                lead.reload();
+                assignmentHistory.reload();
+              }}
+            />
             <History
               history={assignmentHistory}
               emptyLabel="No assignments yet."
               render={(h) => (
                 <span>
                   <strong>{formatDateTime(h.assigned_at)}</strong> · {h.user_name}
-                  {h.assigned_by_name ? ` · assigned by ${h.assigned_by_name}` : ""}
+                  {h.action === LEAD_ASSIGNMENT_ACTION.removed
+                    ? ` · removed${h.assigned_by_name ? ` by ${h.assigned_by_name}` : ""}`
+                    : h.assigned_by_name
+                      ? ` · assigned by ${h.assigned_by_name}`
+                      : ""}
                   {h.remark ? ` · “${h.remark}”` : ""}
                 </span>
               )}
